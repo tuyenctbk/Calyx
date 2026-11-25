@@ -41,15 +41,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.entities.CycleLogEntity
-import com.example.ui.theme.CalyxPrimary
 import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
-import com.example.ui.theme.CalyxTertiary
 import com.example.ui.theme.PhaseOvulatoryColor
+import com.example.util.CycleCalculator
 import com.example.util.HapticUtil
 import java.util.Locale
 
@@ -59,12 +57,30 @@ fun BbtChart(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val sortedLogs = logs.sortedBy { it.date }.takeLast(28)
-    var inspectedIndex by remember { mutableIntStateOf(if (sortedLogs.isNotEmpty()) sortedLogs.size - 1 else 0) }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val sortedLogs = remember(logs) {
+        logs.filter { it.bbt in 35.0f..38.5f }.sortedBy { it.date }.takeLast(28)
+    }
+    val snapshot = remember(logs) { CycleCalculator.calculateSnapshot(emptyList(), logs) }
+    var inspectedIndex by remember(sortedLogs.size) {
+        mutableIntStateOf(if (sortedLogs.isNotEmpty()) sortedLogs.size - 1 else 0)
+    }
+
+    val badgeText = when {
+        snapshot.bbtShiftCelsius != null && snapshot.hasConfirmedBiphasicShift ->
+            String.format(Locale.US, "%+.2f°C Confirmed", snapshot.bbtShiftCelsius)
+        snapshot.bbtShiftCelsius != null ->
+            String.format(Locale.US, "%+.2f°C Delta", snapshot.bbtShiftCelsius)
+        sortedLogs.isNotEmpty() -> "${sortedLogs.size} BBT Logs"
+        else -> "Awaiting Logs"
+    }
+    val badgeColor = if (snapshot.hasConfirmedBiphasicShift) PhaseOvulatoryColor else CalyxSecondary
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
 
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
@@ -77,12 +93,13 @@ fun BbtChart(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "BBT THERMAL SHIFT CURVE",
                         style = MaterialTheme.typography.labelSmall,
-                        color = CalyxPrimary,
-                        letterSpacing = 1.sp
+                        color = primaryColor,
+                        letterSpacing = 1.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "Biphasic Ovulation Confirmation",
@@ -92,15 +109,18 @@ fun BbtChart(
                     )
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Surface(
                     shape = CircleShape,
-                    color = PhaseOvulatoryColor.copy(alpha = 0.15f)
+                    color = badgeColor.copy(alpha = 0.16f)
                 ) {
                     Text(
-                        text = "+0.35°C Confirmed",
+                        text = badgeText,
                         style = MaterialTheme.typography.labelSmall,
-                        color = PhaseOvulatoryColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        color = badgeColor,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
             }
@@ -112,7 +132,7 @@ fun BbtChart(
                 val selectedLog = sortedLogs[inspectedIndex]
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.background,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -131,14 +151,15 @@ fun BbtChart(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Day ${inspectedIndex + 1} (${selectedLog.phase})",
+                                text = "${selectedLog.date} (${selectedLog.phase.lowercase().replaceFirstChar { it.uppercase() }})",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
+                        val hrvSuffix = if (selectedLog.hrv > 0) " • HRV ${selectedLog.hrv}ms" else ""
                         Text(
-                            text = "${String.format(Locale.US, "%.2f", selectedLog.bbt)}°C • HRV ${selectedLog.hrv}ms",
+                            text = "${String.format(Locale.US, "%.2f", selectedLog.bbt)}°C$hrvSuffix",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = CalyxSecondary
@@ -153,7 +174,7 @@ fun BbtChart(
             if (sortedLogs.size < 2) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = CalyxSurfaceVariant.copy(alpha = 0.35f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp)
@@ -181,18 +202,18 @@ fun BbtChart(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "No Thermal Shift Data Yet",
+                            text = "No Thermal Shift Curve Yet",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Log morning Basal Body Temperature (BBT) daily to plot your ovulation curve.",
+                            text = "Log morning Basal Body Temperature (BBT) across 2+ days in Full Log to plot your ovulation curve.",
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                             lineHeight = 16.sp
                         )
                     }
@@ -222,97 +243,80 @@ fun BbtChart(
                         val width = size.width
                         val height = size.height
 
-                        val minTemp = 36.0f
-                        val maxTemp = 37.2f
-                        val tempRange = maxTemp - minTemp
+                        val minData = sortedLogs.minOf { it.bbt }
+                        val maxData = sortedLogs.maxOf { it.bbt }
+                        val minTemp = (minData - 0.25f).coerceAtMost(36.0f)
+                        val maxTemp = (maxData + 0.25f).coerceAtLeast(37.2f)
+                        val tempRange = (maxTemp - minTemp).coerceAtLeast(0.8f)
                         val stepX = width / (sortedLogs.size - 1)
 
-                    // 1. Grid Horizontal Guidelines (36.2°, 36.5° Coverline, 36.8°)
-                    listOf(36.2f, 36.5f, 36.8f).forEach { temp ->
-                        val lineY = height - ((temp - minTemp) / tempRange * height)
-                        drawLine(
-                            color = if (temp == 36.5f) PhaseOvulatoryColor.copy(alpha = 0.4f) else Color.Gray.copy(alpha = 0.15f),
-                            start = Offset(0f, lineY),
-                            end = Offset(width, lineY),
-                            strokeWidth = if (temp == 36.5f) 1.5.dp.toPx() else 1.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
-                        )
-                    }
-
-                    // 2. Ovulation Vertical Threshold Line (Day 14)
-                    if (sortedLogs.size >= 14) {
-                        val ovX = 13 * stepX
-                        drawLine(
-                            color = PhaseOvulatoryColor.copy(alpha = 0.5f),
-                            start = Offset(ovX, 0f),
-                            end = Offset(ovX, height),
-                            strokeWidth = 2.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
-                        )
-                    }
-
-                    // 3. Compute Coordinates
-                    val points = sortedLogs.mapIndexed { index, log ->
-                        val clampedBbt = log.bbt.coerceIn(minTemp, maxTemp)
-                        val x = index * stepX
-                        val y = height - ((clampedBbt - minTemp) / tempRange * height)
-                        Offset(x, y)
-                    }
-
-                    // 4. Fill Area Gradient Under Curve
-                    val fillPath = Path().apply {
-                        moveTo(0f, height)
-                        points.forEachIndexed { i, pt ->
-                            if (i == 0) lineTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                        // Horizontal Guidelines (36.2°, 36.5° Coverline, 36.8°)
+                        listOf(36.2f, 36.5f, 36.8f).forEach { temp ->
+                            val lineY = height - ((temp - minTemp) / tempRange * height)
+                            if (lineY in 0f..height) {
+                                drawLine(
+                                    color = if (temp == 36.5f) PhaseOvulatoryColor.copy(alpha = 0.45f) else gridColor,
+                                    start = Offset(0f, lineY),
+                                    end = Offset(width, lineY),
+                                    strokeWidth = if (temp == 36.5f) 1.5.dp.toPx() else 1.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+                                )
+                            }
                         }
-                        lineTo(points.last().x, height)
-                        close()
-                    }
 
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                CalyxSecondary.copy(alpha = 0.25f),
-                                Color.Transparent
-                            ),
-                            startY = 0f,
-                            endY = height
-                        )
-                    )
-
-                    // 5. Draw Stroke Path
-                    val strokePath = Path().apply {
-                        points.forEachIndexed { i, pt ->
-                            if (i == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                        val points = sortedLogs.mapIndexed { index, log ->
+                            val clampedBbt = log.bbt.coerceIn(minTemp, maxTemp)
+                            val x = index * stepX
+                            val y = height - ((clampedBbt - minTemp) / tempRange * height)
+                            Offset(x, y)
                         }
-                    }
 
-                    drawPath(
-                        path = strokePath,
-                        color = CalyxSecondary,
-                        style = Stroke(width = 3.dp.toPx())
-                    )
+                        val fillPath = Path().apply {
+                            moveTo(0f, height)
+                            points.forEach { pt -> lineTo(pt.x, pt.y) }
+                            lineTo(points.last().x, height)
+                            close()
+                        }
 
-                    // 6. Draw Points and Active Marker
-                    points.forEachIndexed { index, pt ->
-                        val isSelected = index == inspectedIndex
-                        val isPostOvulation = index >= 13
-
-                        drawCircle(
-                            color = if (isPostOvulation) PhaseOvulatoryColor else CalyxSecondary,
-                            radius = if (isSelected) 6.dp.toPx() else 3.5.dp.toPx(),
-                            center = pt
+                        drawPath(
+                            path = fillPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(CalyxSecondary.copy(alpha = 0.25f), Color.Transparent),
+                                startY = 0f,
+                                endY = height
+                            )
                         )
 
-                        if (isSelected) {
+                        val strokePath = Path().apply {
+                            points.forEachIndexed { i, pt ->
+                                if (i == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                            }
+                        }
+
+                        drawPath(
+                            path = strokePath,
+                            color = CalyxSecondary,
+                            style = Stroke(width = 3.dp.toPx())
+                        )
+
+                        points.forEachIndexed { index, pt ->
+                            val isSelected = index == inspectedIndex
+                            val isElevated = sortedLogs[index].bbt >= 36.55f
+
                             drawCircle(
-                                color = Color.White,
-                                radius = 2.5.dp.toPx(),
+                                color = if (isElevated) PhaseOvulatoryColor else CalyxSecondary,
+                                radius = if (isSelected) 6.dp.toPx() else 3.8.dp.toPx(),
                                 center = pt
                             )
+
+                            if (isSelected) {
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = 2.5.dp.toPx(),
+                                    center = pt
+                                )
+                            }
                         }
-                    }
                     }
                 }
             }
@@ -324,9 +328,24 @@ fun BbtChart(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Day 1 (Menses)", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(text = "Day 14 (Ovulation Surge)", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = PhaseOvulatoryColor)
-                Text(text = "Day 28 (Luteal End)", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = sortedLogs.firstOrNull()?.date ?: "Start",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Coverline 36.5°C",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    color = PhaseOvulatoryColor
+                )
+                Text(
+                    text = sortedLogs.lastOrNull()?.date ?: "Latest",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

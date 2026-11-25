@@ -1,13 +1,11 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,8 +17,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -63,15 +62,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.ui.theme.CalyxPrimary
-import com.example.ui.theme.CalyxSurface
 import com.example.ui.theme.CalyxTertiary
 import com.example.ui.theme.PhaseFollicularColor
 import com.example.ui.theme.PhaseLutealColor
@@ -87,6 +86,13 @@ fun OnboardingScreen(
     val pagerState = rememberPagerState(pageCount = { 3 })
     val coroutineScope = rememberCoroutineScope()
     var isBaselineApplied by remember { mutableStateOf(false) }
+    val primaryColor = MaterialTheme.colorScheme.primary
+
+    BackHandler(enabled = pagerState.currentPage > 0) {
+        coroutineScope.launch {
+            pagerState.animateScrollToPage(pagerState.currentPage - 1)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -94,11 +100,10 @@ fun OnboardingScreen(
             .background(MaterialTheme.colorScheme.background)
             .testTag("onboarding_screen")
     ) {
-        // Ambient background gradient
         val ambientAura = when (pagerState.currentPage) {
             0 -> PhaseMenstrualColor.copy(alpha = 0.08f)
             1 -> PhaseOvulatoryColor.copy(alpha = 0.08f)
-            else -> CalyxPrimary.copy(alpha = 0.09f)
+            else -> primaryColor.copy(alpha = 0.09f)
         }
         val animatedAura by animateColorAsState(
             targetValue = ambientAura,
@@ -123,8 +128,10 @@ fun OnboardingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
-                .padding(top = 16.dp, bottom = 28.dp),
+                .padding(top = 12.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Top Bar: Brand Mark & Skip Action
@@ -139,29 +146,24 @@ fun OnboardingScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
+                    Image(
+                        painter = painterResource(id = R.drawable.img_calyx_icon_1795620494527),
+                        contentDescription = stringResource(R.string.app_name),
+                        contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
-                            .background(CalyxPrimary.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Spa,
-                            contentDescription = null,
-                            tint = CalyxPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                            .border(1.dp, primaryColor.copy(alpha = 0.4f), CircleShape)
+                    )
                     Text(
                         text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        letterSpacing = 1.2.sp
                     )
                 }
 
-                // Skip button visible on slides 0 & 1
                 if (pagerState.currentPage < 2) {
                     TextButton(
                         onClick = onComplete,
@@ -180,7 +182,6 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Main Pager with 3 Slides
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
@@ -203,7 +204,6 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Page Indicator Dots
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
@@ -219,7 +219,7 @@ fun OnboardingScreen(
                         label = "dot_width"
                     )
                     val dotColor by animateColorAsState(
-                        targetValue = if (isSelected) CalyxPrimary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        targetValue = if (isSelected) primaryColor else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                         animationSpec = tween(300),
                         label = "dot_color"
                     )
@@ -237,7 +237,6 @@ fun OnboardingScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Bottom Navigation Controls
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -277,7 +276,7 @@ fun OnboardingScreen(
                         }
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = CalyxPrimary,
+                        containerColor = primaryColor,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     shape = RoundedCornerShape(14.dp),
@@ -309,11 +308,9 @@ fun OnboardingScreen(
     }
 }
 
-/**
- * Slide 1: Zero-Knowledge Privacy Architecture
- */
 @Composable
 private fun OnboardingSlidePrivacy() {
+    val primaryColor = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -323,9 +320,8 @@ private fun OnboardingSlidePrivacy() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Capsule Badge
         Surface(
-            color = CalyxPrimary.copy(alpha = 0.12f),
+            color = primaryColor.copy(alpha = 0.12f),
             shape = RoundedCornerShape(999.dp),
             modifier = Modifier.padding(bottom = 18.dp)
         ) {
@@ -334,60 +330,37 @@ private fun OnboardingSlidePrivacy() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
-                    contentDescription = null,
-                    tint = CalyxPrimary,
-                    modifier = Modifier.size(14.dp)
-                )
+                Icon(imageVector = Icons.Default.Shield, contentDescription = null, tint = primaryColor, modifier = Modifier.size(14.dp))
                 Text(
                     text = stringResource(R.string.onboarding_slide1_badge),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = CalyxPrimary
+                    color = primaryColor
                 )
             }
         }
 
-        // Minimal Visual Motif
         Box(
             modifier = Modifier
                 .size(130.dp)
                 .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            CalyxPrimary.copy(alpha = 0.22f),
-                            Color.Transparent
-                        )
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    color = CalyxPrimary.copy(alpha = 0.35f),
-                    shape = CircleShape
-                ),
+                .background(Brush.radialGradient(listOf(primaryColor.copy(alpha = 0.22f), Color.Transparent)))
+                .border(width = 1.dp, color = primaryColor.copy(alpha = 0.35f), shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape)
-                    .background(CalyxSurface),
+                    .background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = CalyxPrimary,
-                    modifier = Modifier.size(38.dp)
-                )
+                Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = primaryColor, modifier = Modifier.size(38.dp))
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Headline
         Text(
             text = stringResource(R.string.onboarding_slide1_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -398,7 +371,6 @@ private fun OnboardingSlidePrivacy() {
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Concise description
         Text(
             text = stringResource(R.string.onboarding_slide1_desc),
             style = MaterialTheme.typography.bodyMedium,
@@ -410,37 +382,25 @@ private fun OnboardingSlidePrivacy() {
 
         Spacer(modifier = Modifier.height(26.dp))
 
-        // 3 Key Security Highlight Pills
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PrivacyFeatureItem(
-                icon = Icons.Default.Shield,
-                title = stringResource(R.string.onboarding_slide1_pill1)
-            )
-            PrivacyFeatureItem(
-                icon = Icons.Default.VisibilityOff,
-                title = stringResource(R.string.onboarding_slide1_pill2)
-            )
-            PrivacyFeatureItem(
-                icon = Icons.Default.Lock,
-                title = stringResource(R.string.onboarding_slide1_pill3)
-            )
+            PrivacyFeatureItem(icon = Icons.Default.Shield, title = stringResource(R.string.onboarding_slide1_pill1))
+            PrivacyFeatureItem(icon = Icons.Default.VisibilityOff, title = stringResource(R.string.onboarding_slide1_pill2))
+            PrivacyFeatureItem(icon = Icons.Default.Lock, title = stringResource(R.string.onboarding_slide1_pill3))
         }
     }
 }
 
-/**
- * Slide 2: Sync Initial Health Data
- */
 @Composable
 private fun OnboardingSlideSync(
     isBaselineApplied: Boolean,
     onApplyBaselineClick: () -> Unit
 ) {
+    val primaryColor = MaterialTheme.colorScheme.primary
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -450,7 +410,6 @@ private fun OnboardingSlideSync(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Capsule Badge
         Surface(
             color = PhaseOvulatoryColor.copy(alpha = 0.12f),
             shape = RoundedCornerShape(999.dp),
@@ -461,12 +420,7 @@ private fun OnboardingSlideSync(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Sync,
-                    contentDescription = null,
-                    tint = PhaseOvulatoryColor,
-                    modifier = Modifier.size(14.dp)
-                )
+                Icon(imageVector = Icons.Default.Sync, contentDescription = null, tint = PhaseOvulatoryColor, modifier = Modifier.size(14.dp))
                 Text(
                     text = stringResource(R.string.onboarding_slide2_badge),
                     style = MaterialTheme.typography.labelMedium,
@@ -476,45 +430,27 @@ private fun OnboardingSlideSync(
             }
         }
 
-        // Minimal Visual Motif
         Box(
             modifier = Modifier
                 .size(130.dp)
                 .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            PhaseOvulatoryColor.copy(alpha = 0.22f),
-                            Color.Transparent
-                        )
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    color = PhaseOvulatoryColor.copy(alpha = 0.35f),
-                    shape = CircleShape
-                ),
+                .background(Brush.radialGradient(listOf(PhaseOvulatoryColor.copy(alpha = 0.22f), Color.Transparent)))
+                .border(width = 1.dp, color = PhaseOvulatoryColor.copy(alpha = 0.35f), shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape)
-                    .background(CalyxSurface),
+                    .background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.MonitorHeart,
-                    contentDescription = null,
-                    tint = PhaseOvulatoryColor,
-                    modifier = Modifier.size(38.dp)
-                )
+                Icon(imageVector = Icons.Default.MonitorHeart, contentDescription = null, tint = PhaseOvulatoryColor, modifier = Modifier.size(38.dp))
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Headline
         Text(
             text = stringResource(R.string.onboarding_slide2_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -525,7 +461,6 @@ private fun OnboardingSlideSync(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Concise description
         Text(
             text = stringResource(R.string.onboarding_slide2_desc),
             style = MaterialTheme.typography.bodyMedium,
@@ -537,7 +472,6 @@ private fun OnboardingSlideSync(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // 3 Simple steps to sync initial data
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -566,9 +500,8 @@ private fun OnboardingSlideSync(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Interactive One-Tap Baseline Sync Action
         Surface(
-            color = if (isBaselineApplied) CalyxPrimary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+            color = if (isBaselineApplied) primaryColor.copy(alpha = 0.16f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
@@ -577,7 +510,7 @@ private fun OnboardingSlideSync(
                 .testTag("onboarding_apply_baseline_chip")
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -588,20 +521,20 @@ private fun OnboardingSlideSync(
                     Icon(
                         imageVector = if (isBaselineApplied) Icons.Default.Check else Icons.Default.Sync,
                         contentDescription = null,
-                        tint = if (isBaselineApplied) CalyxPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (isBaselineApplied) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = if (isBaselineApplied) stringResource(R.string.onboarding_slide2_synced)
-                               else stringResource(R.string.onboarding_slide2_sync_btn),
+                        else stringResource(R.string.onboarding_slide2_sync_btn),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isBaselineApplied) CalyxPrimary else MaterialTheme.colorScheme.onSurface
+                        color = if (isBaselineApplied) primaryColor else MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 Text(
-                    text = "28d / 36.5°C",
+                    text = "28d / 5d",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -610,9 +543,6 @@ private fun OnboardingSlideSync(
     }
 }
 
-/**
- * Slide 3: Haven Vault Protection & Control
- */
 @Composable
 private fun OnboardingSlideControl() {
     Column(
@@ -624,7 +554,6 @@ private fun OnboardingSlideControl() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        // Capsule Badge
         Surface(
             color = CalyxTertiary.copy(alpha = 0.12f),
             shape = RoundedCornerShape(999.dp),
@@ -635,12 +564,7 @@ private fun OnboardingSlideControl() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Fingerprint,
-                    contentDescription = null,
-                    tint = CalyxTertiary,
-                    modifier = Modifier.size(14.dp)
-                )
+                Icon(imageVector = Icons.Default.Fingerprint, contentDescription = null, tint = CalyxTertiary, modifier = Modifier.size(14.dp))
                 Text(
                     text = stringResource(R.string.onboarding_slide3_badge),
                     style = MaterialTheme.typography.labelMedium,
@@ -650,45 +574,27 @@ private fun OnboardingSlideControl() {
             }
         }
 
-        // Minimal Visual Motif
         Box(
             modifier = Modifier
                 .size(130.dp)
                 .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        listOf(
-                            CalyxTertiary.copy(alpha = 0.22f),
-                            Color.Transparent
-                        )
-                    )
-                )
-                .border(
-                    width = 1.dp,
-                    color = CalyxTertiary.copy(alpha = 0.35f),
-                    shape = CircleShape
-                ),
+                .background(Brush.radialGradient(listOf(CalyxTertiary.copy(alpha = 0.22f), Color.Transparent)))
+                .border(width = 1.dp, color = CalyxTertiary.copy(alpha = 0.35f), shape = CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Box(
                 modifier = Modifier
                     .size(80.dp)
                     .clip(CircleShape)
-                    .background(CalyxSurface),
+                    .background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Shield,
-                    contentDescription = null,
-                    tint = CalyxTertiary,
-                    modifier = Modifier.size(38.dp)
-                )
+                Icon(imageVector = Icons.Default.Shield, contentDescription = null, tint = CalyxTertiary, modifier = Modifier.size(38.dp))
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Headline
         Text(
             text = stringResource(R.string.onboarding_slide3_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -699,7 +605,6 @@ private fun OnboardingSlideControl() {
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Concise description
         Text(
             text = stringResource(R.string.onboarding_slide3_desc),
             style = MaterialTheme.typography.bodyMedium,
@@ -711,25 +616,15 @@ private fun OnboardingSlideControl() {
 
         Spacer(modifier = Modifier.height(26.dp))
 
-        // 3 Feature Highlights
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PrivacyFeatureItem(
-                icon = Icons.Default.Fingerprint,
-                title = stringResource(R.string.onboarding_slide3_pill1)
-            )
-            PrivacyFeatureItem(
-                icon = Icons.Default.VisibilityOff,
-                title = stringResource(R.string.onboarding_slide3_pill2)
-            )
-            PrivacyFeatureItem(
-                icon = Icons.Default.Description,
-                title = stringResource(R.string.onboarding_slide3_pill3)
-            )
+            PrivacyFeatureItem(icon = Icons.Default.Fingerprint, title = stringResource(R.string.onboarding_slide3_pill1))
+            PrivacyFeatureItem(icon = Icons.Default.VisibilityOff, title = stringResource(R.string.onboarding_slide3_pill2))
+            PrivacyFeatureItem(icon = Icons.Default.Description, title = stringResource(R.string.onboarding_slide3_pill3))
         }
     }
 }
@@ -739,8 +634,9 @@ private fun PrivacyFeatureItem(
     icon: ImageVector,
     title: String
 ) {
+    val primaryColor = MaterialTheme.colorScheme.primary
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -753,15 +649,10 @@ private fun PrivacyFeatureItem(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .background(CalyxPrimary.copy(alpha = 0.15f)),
+                    .background(primaryColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = CalyxPrimary,
-                    modifier = Modifier.size(16.dp)
-                )
+                Icon(imageVector = icon, contentDescription = null, tint = primaryColor, modifier = Modifier.size(16.dp))
             }
             Text(
                 text = title,
@@ -781,7 +672,7 @@ private fun SyncStepCard(
     accentColor: Color
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -797,12 +688,7 @@ private fun SyncStepCard(
                     .background(accentColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(16.dp)
-                )
+                Icon(imageVector = icon, contentDescription = null, tint = accentColor, modifier = Modifier.size(16.dp))
             }
 
             Column(modifier = Modifier.weight(1f)) {

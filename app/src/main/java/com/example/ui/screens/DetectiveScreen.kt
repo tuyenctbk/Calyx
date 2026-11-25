@@ -1,8 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,16 +22,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -51,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,17 +62,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.data.local.entities.CycleLogEntity
+import com.example.data.local.entities.CyclePeriodEntity
+import com.example.data.local.entities.CycleSymptom
+import com.example.data.remote.AiExecutionTier
+import com.example.data.remote.AiQuotaManager
+import com.example.data.remote.DetectiveChatTurn
 import com.example.data.remote.GeminiClient
+import com.example.ui.QuotaUiState
+import com.example.ui.components.AiQuotaRecoverySheetContent
 import com.example.ui.components.BbtChart
+import com.example.ui.components.MoodEnergyTrendChart
 import com.example.ui.components.ThreeCycleSymptomChart
-import com.example.ui.theme.CalyxPrimary
+import com.example.ui.components.UsageQuotaBanner
+import com.example.ui.theme.CalyxRose
 import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.ui.theme.CalyxTertiary
-import com.example.ui.theme.PhaseOvulatoryColor
+import com.example.util.AnomalyStatus
+import com.example.util.CycleCalculator
+import com.example.util.CyclePredictionEngine
+import com.example.util.CyclePredictionResult
+import com.example.util.CycleSnapshot
 import com.example.util.HapticUtil
 import kotlinx.coroutines.launch
 
@@ -83,35 +92,51 @@ import kotlinx.coroutines.launch
 @Composable
 fun DetectiveScreen(
     logs: List<CycleLogEntity>,
+    periods: List<CyclePeriodEntity> = emptyList(),
+    cycleSymptoms: List<CycleSymptom> = emptyList(),
+    cycleSnapshot: CycleSnapshot = CycleCalculator.calculateSnapshot(periods, logs),
+    cyclePrediction: CyclePredictionResult = CyclePredictionEngine.predict(cycleSymptoms, periods),
+    quotaUiState: QuotaUiState? = null,
+    onOpenCycleSymptomInput: (() -> Unit)? = null,
+    onOpenByokSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
+    val primaryColor = MaterialTheme.colorScheme.primary
+
+    val quota by AiQuotaManager.quotaState.collectAsStateWithLifecycle()
+
     var isAnalyzing by remember { mutableStateOf(false) }
-    var aiAnalysisResult by remember(logs) {
-        mutableStateOf<String>(
-            GeminiClient.generateLocalDiagnostic(
-                logs.joinToString("\n") { "Date: ${it.date}, Phase: ${it.phase}, BBT: ${it.bbt}, Sleep: ${it.sleepHours}h, Symptoms: ${it.symptoms}" }
-            )
-        )
+    var aiAnalysisResult by remember(logs, periods, cycleSymptoms) {
+        mutableStateOf(GeminiClient.generateLocalDiagnostic(logs, periods, cycleSymptoms))
     }
+    var lastDiagnosticTier by remember { mutableStateOf(AiExecutionTier.TIER_3_LOCAL_REFLEX) }
+    var aiStatusNote by remember { mutableStateOf<String?>(null) }
 
     var customQuestion by remember { mutableStateOf("") }
     var customAiAnswer by remember { mutableStateOf<String?>(null) }
+    val chatTurns = remember { mutableStateListOf<DetectiveChatTurn>() }
     var isAnsweringQuestion by remember { mutableStateOf(false) }
-    var showAnomalyDetails by remember { mutableStateOf(false) }
     var showAnalysisSheet by remember { mutableStateOf(false) }
     var showAnswerSheet by remember { mutableStateOf(false) }
     var showAnomalySheet by remember { mutableStateOf(false) }
+    var showQuotaSheet by remember { mutableStateOf(false) }
 
     val triggerChips = listOf(
-        "Sleep < 7.0h & Migraines",
-        "High Caffeine & Late Luteal Anxiety",
-        "Post-Ovulation BBT Jump",
+        "Sleep Quality & Fatigue",
+        "Pain & Cramps Patterns",
+        "Post-Ovulation BBT Shift",
         "Seed Cycling Impact",
-        "HIIT vs Luteal Fatigue"
+        "Energy & Luteal Pacing"
     )
+
+    val (anomalyTitle, anomalyColor, anomalyIcon) = when (cycleSnapshot.anomalyStatus) {
+        AnomalyStatus.INSUFFICIENT_DATA -> Triple("Anomaly Monitor: Awaiting Data", CalyxTertiary, Icons.Default.Info)
+        AnomalyStatus.NORMAL -> Triple("Anomaly Monitor: Normal", CalyxSecondary, Icons.Default.CheckCircle)
+        AnomalyStatus.ATTENTION -> Triple("Anomaly Monitor: Review Suggested", CalyxRose, Icons.Default.Warning)
+    }
 
     Box(
         modifier = modifier
@@ -138,7 +163,7 @@ fun DetectiveScreen(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        letterSpacing = 2.sp,
+                        letterSpacing = 1.5.sp,
                         maxLines = 1
                     )
                     Text(
@@ -154,7 +179,13 @@ fun DetectiveScreen(
 
                 Surface(
                     shape = CircleShape,
-                    color = CalyxSecondary.copy(alpha = 0.15f)
+                    color = CalyxSecondary.copy(alpha = 0.15f),
+                    modifier = Modifier
+                        .clickable {
+                            HapticUtil.performHeartbeat(context)
+                            showQuotaSheet = true
+                        }
+                        .testTag("detective_ai_tier_badge")
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -162,13 +193,18 @@ fun DetectiveScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "AI Active",
+                            contentDescription = "AI Engine Status",
                             tint = CalyxSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Local AI",
+                            text = when {
+                                quota.hasByokKey -> if (quota.ecoLiteMode) "BYOK • Lite" else "BYOK • Flash"
+                                quota.hasBundledKey && !quota.isQuotaExhausted ->
+                                    if (quota.shouldUseEcoLite) "Eco Lite (${quota.remainingCredits})" else "Cloud (${quota.remainingCredits})"
+                                else -> "Local AI"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             color = CalyxSecondary,
                             maxLines = 1,
@@ -178,11 +214,94 @@ fun DetectiveScreen(
                 }
             }
 
+            Spacer(modifier = Modifier.height(10.dp))
+
+            UsageQuotaBanner(
+                quotaUiState = quotaUiState,
+                onEnableEcoLite = { AiQuotaManager.setEcoLiteMode(true) },
+                onClick = { showQuotaSheet = true }
+            )
+
             Spacer(modifier = Modifier.height(14.dp))
 
-            // RANK 1: Visual Charts First (Maximum Visualization)
+            // Local-First Deterministic Cycle Prediction Card (0 Cloud Tokens)
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("local_cycle_prediction_card")
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "LOCAL PHASE FORECAST ENGINE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = CalyxSecondary,
+                                letterSpacing = 1.2.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Next: ${cyclePrediction.nextPhase.displayName} in ${cyclePrediction.daysUntilNextPhase}d",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = CalyxSecondary.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = "${cyclePrediction.confidencePercent}% • 0 Tokens",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = CalyxSecondary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "Est. transition ${cyclePrediction.nextPhaseDateFormatted} • Next period ${cyclePrediction.predictedNextPeriodDateFormatted} (${cyclePrediction.daysUntilNextPeriod}d) • Cycle ~${cyclePrediction.estimatedCycleLengthDays}d",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Text(
+                        text = cyclePrediction.primarySignal,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // 30-Day Mood & Energy Trend Chart from CycleSymptom Room Data
+            MoodEnergyTrendChart(
+                cycleSymptoms = cycleSymptoms,
+                onLogTodayClick = onOpenCycleSymptomInput,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // RANK 1: Real Logged Multi-Metric Trend Visualizer (Energy, Mood, Sleep Quality, Pain)
             ThreeCycleSymptomChart(
                 logs = logs,
+                periods = periods,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -196,7 +315,8 @@ fun DetectiveScreen(
             // RANK 2: Symptom Trigger Correlation & Clusters
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -210,13 +330,13 @@ fun DetectiveScreen(
                                 modifier = Modifier
                                     .size(32.dp)
                                     .clip(CircleShape)
-                                    .background(CalyxPrimary.copy(alpha = 0.15f)),
+                                    .background(primaryColor.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Psychology,
                                     contentDescription = "Detective AI",
-                                    tint = CalyxPrimary,
+                                    tint = primaryColor,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -234,18 +354,21 @@ fun DetectiveScreen(
                                 HapticUtil.performHeartbeat(context)
                                 scope.launch {
                                     isAnalyzing = true
-                                    val logSummary = logs.take(14).joinToString("\n") {
-                                        "Date: ${it.date}, Phase: ${it.phase}, BBT: ${it.bbt}, Sleep: ${it.sleepHours}h, Symptoms: ${it.symptoms}"
-                                    }
-                                    aiAnalysisResult = GeminiClient.analyzeSymptomTriggers(logSummary)
+                                    val result = GeminiClient.analyzeSymptomTriggersTiered(logs, periods, cycleSymptoms)
+                                    aiAnalysisResult = result.data
+                                    lastDiagnosticTier = result.tier
+                                    aiStatusNote = result.statusNote
                                     isAnalyzing = false
+                                    if (result.quotaExhausted || result.rateLimited) {
+                                        showQuotaSheet = true
+                                    }
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = CalyxPrimary),
+                            colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                             shape = RoundedCornerShape(14.dp),
                             enabled = !isAnalyzing,
                             modifier = Modifier
-                                .height(34.dp)
+                                .height(36.dp)
                                 .testTag("analyze_triggers_button")
                         ) {
                             if (isAnalyzing) {
@@ -268,10 +391,9 @@ fun DetectiveScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Minimized Trigger Analysis Preview with Hint Button
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = CalyxPrimary.copy(alpha = 0.08f),
+                        color = primaryColor.copy(alpha = 0.08f),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable {
@@ -288,7 +410,7 @@ fun DetectiveScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.95f),
                                 lineHeight = 16.sp,
-                                maxLines = 2,
+                                maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
@@ -296,7 +418,7 @@ fun DetectiveScreen(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = "View Full Analysis",
-                                tint = CalyxPrimary,
+                                tint = primaryColor,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -304,12 +426,11 @@ fun DetectiveScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Correlation Cluster Chips
                     Text(
                         text = "CORRELATION CLUSTERS",
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 10.sp,
-                        color = CalyxPrimary,
+                        color = primaryColor,
                         letterSpacing = 1.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -324,22 +445,29 @@ fun DetectiveScreen(
                         triggerChips.forEach { chip ->
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = CalyxSurfaceVariant,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                                 modifier = Modifier.clickable {
                                     HapticUtil.performHeartbeat(context)
                                     customQuestion = chip
                                     scope.launch {
                                         isAnsweringQuestion = true
-                                        val logSummary = logs.take(14).joinToString("\n") {
-                                            "Date: ${it.date}, Phase: ${it.phase}, BBT: ${it.bbt}, Sleep: ${it.sleepHours}h, Symptoms: ${it.symptoms}"
-                                        }
-                                        customAiAnswer = GeminiClient.answerUserQuestion(chip, logSummary)
+                                        val res = GeminiClient.answerUserQuestionTiered(
+                                            question = chip,
+                                            logs = logs,
+                                            recentHistory = chatTurns.toList(),
+                                            periods = periods,
+                                            cycleSymptoms = cycleSymptoms
+                                        )
+                                        chatTurns.add(DetectiveChatTurn(isUser = true, text = chip))
+                                        chatTurns.add(DetectiveChatTurn(isUser = false, text = res.data, tierBadge = res.tier.badgeLabel))
+                                        customAiAnswer = res.data
+                                        aiStatusNote = res.statusNote
                                         isAnsweringQuestion = false
                                     }
                                 }
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
@@ -367,7 +495,8 @@ fun DetectiveScreen(
             // RANK 3: AI Consultation & Q&A
             Card(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -376,8 +505,9 @@ fun DetectiveScreen(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = "Consultation",
                             tint = CalyxTertiary,
-                            modifier = Modifier.size(18.dp).padding(end = 6.dp)
+                            modifier = Modifier.size(18.dp)
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Ask AI Consultation",
                             style = MaterialTheme.typography.titleMedium,
@@ -395,66 +525,119 @@ fun DetectiveScreen(
                         trailingIcon = {
                             IconButton(
                                 onClick = {
-                                    if (customQuestion.isNotBlank()) {
+                                    val promptText = customQuestion.trim()
+                                    if (promptText.isNotEmpty()) {
                                         HapticUtil.performHeartbeat(context)
+                                        customQuestion = ""
                                         scope.launch {
                                             isAnsweringQuestion = true
-                                            val logSummary = logs.take(14).joinToString("\n") {
-                                                "Date: ${it.date}, Phase: ${it.phase}, BBT: ${it.bbt}, Sleep: ${it.sleepHours}h, Symptoms: ${it.symptoms}"
-                                            }
-                                            customAiAnswer = GeminiClient.answerUserQuestion(customQuestion, logSummary)
+                                            val historySnapshot = chatTurns.toList()
+                                            chatTurns.add(DetectiveChatTurn(isUser = true, text = promptText))
+                                            val res = GeminiClient.answerUserQuestionTiered(
+                                                question = promptText,
+                                                logs = logs,
+                                                recentHistory = historySnapshot,
+                                                periods = periods,
+                                                cycleSymptoms = cycleSymptoms
+                                            )
+                                            chatTurns.add(DetectiveChatTurn(isUser = false, text = res.data, tierBadge = res.tier.badgeLabel))
+                                            customAiAnswer = res.data
+                                            aiStatusNote = res.statusNote
                                             isAnsweringQuestion = false
+                                            if (res.quotaExhausted || res.rateLimited) {
+                                                showQuotaSheet = true
+                                            }
                                         }
                                     }
                                 }
                             ) {
                                 if (isAnsweringQuestion) {
-                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = CalyxPrimary)
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = primaryColor)
                                 } else {
-                                    Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send), tint = CalyxPrimary, modifier = Modifier.size(18.dp))
+                                    Icon(imageVector = Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send), tint = primaryColor, modifier = Modifier.size(18.dp))
                                 }
                             }
                         },
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = CalyxPrimary,
+                            focusedBorderColor = primaryColor,
                             unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
                         ),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    AnimatedVisibility(visible = customAiAnswer != null) {
-                        customAiAnswer?.let { answer ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.background,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 10.dp)
-                                    .clickable {
-                                        if (answer.length > 120) {
+                    if (!aiStatusNote.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = aiStatusNote!!,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    AnimatedVisibility(visible = chatTurns.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            chatTurns.takeLast(4).forEach { turn ->
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (turn.isUser) {
+                                        primaryColor.copy(alpha = 0.14f)
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = !turn.isUser && turn.text.length > 120) {
                                             HapticUtil.performHeartbeat(context)
+                                            customAiAnswer = turn.text
                                             showAnswerSheet = true
                                         }
-                                    }
-                            ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text(
-                                        text = answer,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        lineHeight = 18.sp,
-                                        maxLines = 3,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (answer.length > 120) {
-                                        Spacer(modifier = Modifier.height(6.dp))
+                                ) {
+                                    Column(modifier = Modifier.padding(11.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = if (turn.isUser) "YOU" else "DETECTIVE",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontSize = 9.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (turn.isUser) primaryColor else CalyxSecondary
+                                            )
+                                            if (!turn.tierBadge.isNullOrBlank()) {
+                                                Text(
+                                                    text = turn.tierBadge,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontSize = 9.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.height(3.dp))
                                         Text(
-                                            text = "Read Full Response ↗",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = CalyxPrimary,
-                                            fontWeight = FontWeight.Bold
+                                            text = turn.text,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            lineHeight = 18.sp,
+                                            maxLines = if (turn.isUser) 2 else 4,
+                                            overflow = TextOverflow.Ellipsis
                                         )
+                                        if (!turn.isUser && turn.text.length > 120) {
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                            Text(
+                                                text = "Read Full Response ↗",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = primaryColor,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -465,10 +648,11 @@ fun DetectiveScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // RANK 4: Clinical Anomaly Monitor with Hint Button
+            // RANK 4: Data-Driven Clinical Anomaly Monitor
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
@@ -483,15 +667,16 @@ fun DetectiveScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(
-                            imageVector = Icons.Default.CheckCircle,
+                            imageVector = anomalyIcon,
                             contentDescription = "Anomaly Check",
-                            tint = CalyxSecondary,
-                            modifier = Modifier.size(18.dp).padding(end = 6.dp)
+                            tint = anomalyColor,
+                            modifier = Modifier.size(18.dp)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Anomaly Monitor: Normal",
+                            text = anomalyTitle,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -503,13 +688,13 @@ fun DetectiveScreen(
                             HapticUtil.performHeartbeat(context)
                             showAnomalySheet = true
                         },
-                        modifier = Modifier.size(28.dp).testTag("anomaly_hint_button")
+                        modifier = Modifier.testTag("anomaly_hint_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = stringResource(R.string.info_hint),
-                            tint = CalyxPrimary,
-                            modifier = Modifier.size(16.dp)
+                            tint = primaryColor,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -519,11 +704,10 @@ fun DetectiveScreen(
         }
     }
 
-    // Modal popup sheet for complete Trigger Correlation analysis
     if (showAnalysisSheet) {
         ModalBottomSheet(
             onDismissRequest = { showAnalysisSheet = false },
-            containerColor = CalyxSurface
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -531,57 +715,40 @@ fun DetectiveScreen(
                     .padding(horizontal = 24.dp, vertical = 16.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Psychology,
-                            contentDescription = null,
-                            tint = CalyxPrimary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "TRIGGER CORRELATION REPORT",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = CalyxPrimary,
-                            letterSpacing = 1.sp
-                        )
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(imageVector = Icons.Default.Psychology, contentDescription = null, tint = primaryColor, modifier = Modifier.size(22.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "TRIGGER CORRELATION REPORT",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = primaryColor,
+                        letterSpacing = 1.sp
+                    )
                 }
-
                 Spacer(modifier = Modifier.height(14.dp))
-
                 Text(
                     text = aiAnalysisResult,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     lineHeight = 22.sp
                 )
-
                 Spacer(modifier = Modifier.height(20.dp))
-
                 TextButton(
                     onClick = { showAnalysisSheet = false },
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text(stringResource(R.string.close), color = CalyxPrimary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.close), color = primaryColor, fontWeight = FontWeight.Bold)
                 }
-
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
 
-    // Modal popup sheet for complete AI Consultation answer
     if (showAnswerSheet && customAiAnswer != null) {
         ModalBottomSheet(
             onDismissRequest = { showAnswerSheet = false },
-            containerColor = CalyxSurface
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -593,37 +760,31 @@ fun DetectiveScreen(
                     text = "AI Clinical Consultation",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = CalyxPrimary
+                    color = primaryColor
                 )
-
                 Spacer(modifier = Modifier.height(12.dp))
-
                 Text(
                     text = customAiAnswer ?: "",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     lineHeight = 22.sp
                 )
-
                 Spacer(modifier = Modifier.height(20.dp))
-
                 TextButton(
                     onClick = { showAnswerSheet = false },
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text(stringResource(R.string.close), color = CalyxPrimary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.close), color = primaryColor, fontWeight = FontWeight.Bold)
                 }
-
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
 
-    // Modal popup sheet for Anomaly Monitor explanation
     if (showAnomalySheet) {
         ModalBottomSheet(
             onDismissRequest = { showAnomalySheet = false },
-            containerColor = CalyxSurface
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -631,12 +792,7 @@ fun DetectiveScreen(
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = CalyxSecondary,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    Icon(imageVector = anomalyIcon, contentDescription = null, tint = anomalyColor, modifier = Modifier.size(22.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Clinical Anomaly Tracking",
@@ -645,27 +801,38 @@ fun DetectiveScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-
                 Spacer(modifier = Modifier.height(12.dp))
-
                 Text(
-                    text = "Current cycle length (28 days) and flow variance compared with 12-month baseline. Standard deviation is within normal parameters (< 1.2d). No clinical flags or irregular cycle markers detected.",
+                    text = cycleSnapshot.anomalySummary,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 20.sp
                 )
-
                 Spacer(modifier = Modifier.height(20.dp))
-
                 TextButton(
                     onClick = { showAnomalySheet = false },
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text(stringResource(R.string.close), color = CalyxPrimary, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.close), color = primaryColor, fontWeight = FontWeight.Bold)
                 }
-
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
+
+    if (showQuotaSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showQuotaSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            AiQuotaRecoverySheetContent(
+                quota = quota,
+                onClaimGraceCredits = { AiQuotaManager.claimDailyGraceCredits() },
+                onToggleEcoLite = { AiQuotaManager.setEcoLiteMode(it) },
+                onOpenByokSettings = onOpenByokSettings,
+                onDismiss = { showQuotaSheet = false }
+            )
+        }
+    }
 }
+

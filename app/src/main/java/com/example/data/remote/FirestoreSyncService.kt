@@ -1,18 +1,37 @@
 package com.example.data.remote
 
-import android.util.Log
+import android.content.Context
+import com.example.R
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePeriodEntity
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-class FirestoreSyncService {
+/**
+ * Authenticated, user-scoped Firestore vault sync service.
+ * Enforces R.string.firestore_database_id, FieldValue.serverTimestamp(),
+ * and exact parity with /users/{userId}/vaults/{vaultId} security rules.
+ */
+class FirestoreSyncService(
+    private val firestore: FirebaseFirestore,
+    private val auth: FirebaseAuth = Firebase.auth
+) {
+    constructor(context: Context) : this(
+        firestore = FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        )
+    )
 
-    private val firestore: FirebaseFirestore by lazy {
-        FirebaseFirestore.getInstance()
+    private fun requireUserId(): String {
+        return auth.currentUser?.uid
+            ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
     }
 
     suspend fun syncToCloud(
@@ -20,59 +39,129 @@ class FirestoreSyncService {
         logs: List<CycleLogEntity>,
         periods: List<CyclePeriodEntity>
     ): Result<Int> = withContext(Dispatchers.IO) {
+        val safeVaultId = deviceVaultId
+            .replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+            .take(64)
+            .ifBlank { "primary_vault" }
+
+        var activePath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/vaults/$safeVaultId"
         try {
-            val userRef = firestore.collection("calyx_vaults").document(deviceVaultId)
+            val uid = requireUserId()
+            val vaultRef = firestore.collection("users").document(uid)
+                .collection("vaults").document(safeVaultId)
+            activePath = vaultRef.path
 
-            // Save vault metadata
-            userRef.set(
-                mapOf(
-                    "lastSyncTimestamp" to System.currentTimeMillis(),
-                    "totalLogs" to logs.size,
-                    "totalPeriods" to periods.size,
-                    "encryptionType" to "AES_GCM_PSEUDONYMIZED"
-                ),
-                SetOptions.merge()
-            ).await()
+            val existingVault = vaultRef.get().await()
+            if (!existingVault.exists()) {
+                vaultRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "totalLogs" to logs.size,
+                        "totalPeriods" to periods.size,
+                        "encryptionType" to "AES_GCM_PSEUDONYMIZED",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                vaultRef.update(
+                    mapOf(
+                        "totalLogs" to logs.size,
+                        "totalPeriods" to periods.size,
+                        "encryptionType" to "AES_GCM_PSEUDONYMIZED",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
 
-            // Batch sync logs
             var syncedCount = 0
-            val logsCollection = userRef.collection("cycle_logs")
+            val logsCollection = vaultRef.collection("cycleLogs")
             for (log in logs) {
-                val data = mapOf(
-                    "date" to log.date,
-                    "timestamp" to log.timestamp,
-                    "phase" to log.phase,
-                    "flow" to log.flow,
-                    "bbt" to log.bbt,
-                    "hrv" to log.hrv,
-                    "sleepHours" to log.sleepHours,
-                    "mood" to log.mood,
-                    "energyLevel" to log.energyLevel,
-                    "symptoms" to log.symptoms,
-                    "notes" to log.notes
-                )
-                logsCollection.document(log.date).set(data, SetOptions.merge()).await()
+                val safeDateId = log.date.take(10)
+                val logDocRef = logsCollection.document(safeDateId)
+                activePath = logDocRef.path
+                val existingLog = logDocRef.get().await()
+                if (!existingLog.exists()) {
+                    logDocRef.set(
+                        mapOf(
+                            "userId" to uid,
+                            "date" to safeDateId,
+                            "phase" to log.phase,
+                            "flow" to log.flow,
+                            "bbt" to log.bbt.toDouble(),
+                            "hrv" to log.hrv,
+                            "sleepHours" to log.sleepHours.toDouble(),
+                            "sleepQuality" to log.sleepQuality,
+                            "mood" to log.mood.take(80),
+                            "energyLevel" to log.energyLevel.coerceIn(0, 10),
+                            "painLevel" to log.painLevel.coerceIn(0, 10),
+                            "symptoms" to log.symptoms.take(1000),
+                            "notes" to log.notes.take(4000),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                } else {
+                    logDocRef.update(
+                        mapOf(
+                            "phase" to log.phase,
+                            "flow" to log.flow,
+                            "bbt" to log.bbt.toDouble(),
+                            "hrv" to log.hrv,
+                            "sleepHours" to log.sleepHours.toDouble(),
+                            "sleepQuality" to log.sleepQuality,
+                            "mood" to log.mood.take(80),
+                            "energyLevel" to log.energyLevel.coerceIn(0, 10),
+                            "painLevel" to log.painLevel.coerceIn(0, 10),
+                            "symptoms" to log.symptoms.take(1000),
+                            "notes" to log.notes.take(4000),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
                 syncedCount++
             }
 
-            // Sync period intervals
-            val periodsCollection = userRef.collection("cycle_periods")
+            val periodsCollection = vaultRef.collection("cyclePeriods")
             for (period in periods) {
-                val periodData = mapOf(
-                    "id" to period.id,
-                    "startDate" to period.startDate,
-                    "endDate" to period.endDate,
-                    "cycleLengthDays" to period.cycleLengthDays,
-                    "periodLengthDays" to period.periodLengthDays,
-                    "isAnomaly" to period.isAnomaly,
-                    "anomalyReason" to period.anomalyReason
-                )
-                periodsCollection.document("period_${period.startDate}").set(periodData, SetOptions.merge()).await()
+                val periodId = "period_${period.startDate.take(10)}"
+                val periodDocRef = periodsCollection.document(periodId)
+                activePath = periodDocRef.path
+                val existingPeriod = periodDocRef.get().await()
+                if (!existingPeriod.exists()) {
+                    periodDocRef.set(
+                        mapOf(
+                            "userId" to uid,
+                            "startDate" to period.startDate.take(10),
+                            "endDate" to period.endDate.take(10),
+                            "cycleLengthDays" to period.cycleLengthDays.coerceIn(14, 90),
+                            "periodLengthDays" to period.periodLengthDays.coerceIn(1, 21),
+                            "anomalyFlag" to period.isAnomaly,
+                            "anomalyReason" to period.anomalyReason.take(500),
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                } else {
+                    periodDocRef.update(
+                        mapOf(
+                            "startDate" to period.startDate.take(10),
+                            "endDate" to period.endDate.take(10),
+                            "cycleLengthDays" to period.cycleLengthDays.coerceIn(14, 90),
+                            "periodLengthDays" to period.periodLengthDays.coerceIn(1, 21),
+                            "anomalyFlag" to period.isAnomaly,
+                            "anomalyReason" to period.anomalyReason.take(500),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
             }
 
             Result.success(syncedCount)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.e("FirestoreSyncService", "Sync error: ${e.message}", e)
+            handleFirestoreError(e, OperationType.WRITE, activePath)
             Result.failure(e)
         }
     }
@@ -80,23 +169,35 @@ class FirestoreSyncService {
     suspend fun fetchFromCloud(
         deviceVaultId: String
     ): Result<Pair<List<CycleLogEntity>, List<CyclePeriodEntity>>> = withContext(Dispatchers.IO) {
+        val safeVaultId = deviceVaultId
+            .replace(Regex("[^a-zA-Z0-9_\\-]"), "_")
+            .take(64)
+            .ifBlank { "primary_vault" }
+
+        var activePath = "users/${auth.currentUser?.uid ?: "unauthenticated"}/vaults/$safeVaultId"
         try {
-            val userRef = firestore.collection("calyx_vaults").document(deviceVaultId)
-            val logsSnapshot = userRef.collection("cycle_logs").get().await()
-            val periodsSnapshot = userRef.collection("cycle_periods").get().await()
+            val uid = requireUserId()
+            val vaultRef = firestore.collection("users").document(uid)
+                .collection("vaults").document(safeVaultId)
+            activePath = "${vaultRef.path}/cycleLogs"
+            val logsSnapshot = vaultRef.collection("cycleLogs").get().await()
+            activePath = "${vaultRef.path}/cyclePeriods"
+            val periodsSnapshot = vaultRef.collection("cyclePeriods").get().await()
 
             val logs = logsSnapshot.documents.mapNotNull { doc ->
                 val date = doc.getString("date") ?: doc.id
                 CycleLogEntity(
                     date = date,
-                    timestamp = doc.getLong("timestamp") ?: System.currentTimeMillis(),
+                    timestamp = System.currentTimeMillis(),
                     phase = doc.getString("phase") ?: "FOLLICULAR",
                     flow = doc.getString("flow") ?: "NONE",
-                    bbt = (doc.getDouble("bbt") ?: 36.5).toFloat(),
-                    hrv = doc.getLong("hrv")?.toInt() ?: 58,
-                    sleepHours = (doc.getDouble("sleepHours") ?: 7.5).toFloat(),
-                    mood = doc.getString("mood") ?: "Balanced",
-                    energyLevel = doc.getLong("energyLevel")?.toInt() ?: 7,
+                    bbt = (doc.getDouble("bbt") ?: 0.0).toFloat(),
+                    hrv = (doc.getLong("hrv") ?: 0L).toInt(),
+                    sleepHours = (doc.getDouble("sleepHours") ?: 0.0).toFloat(),
+                    sleepQuality = (doc.getLong("sleepQuality") ?: 0L).toInt(),
+                    mood = doc.getString("mood") ?: "Calm & Grounded",
+                    energyLevel = (doc.getLong("energyLevel") ?: 7L).toInt(),
+                    painLevel = (doc.getLong("painLevel") ?: 0L).toInt(),
                     symptoms = doc.getString("symptoms") ?: "",
                     notes = doc.getString("notes") ?: ""
                 )
@@ -106,19 +207,20 @@ class FirestoreSyncService {
                 val startDate = doc.getString("startDate") ?: return@mapNotNull null
                 val endDate = doc.getString("endDate") ?: startDate
                 CyclePeriodEntity(
-                    id = doc.getLong("id") ?: 0L,
                     startDate = startDate,
                     endDate = endDate,
-                    cycleLengthDays = doc.getLong("cycleLengthDays")?.toInt() ?: 28,
-                    periodLengthDays = doc.getLong("periodLengthDays")?.toInt() ?: 5,
-                    isAnomaly = doc.getBoolean("isAnomaly") ?: false,
+                    cycleLengthDays = (doc.getLong("cycleLengthDays") ?: 28L).toInt(),
+                    periodLengthDays = (doc.getLong("periodLengthDays") ?: 5L).toInt(),
+                    isAnomaly = doc.getBoolean("anomalyFlag") ?: false,
                     anomalyReason = doc.getString("anomalyReason") ?: ""
                 )
             }
 
             Result.success(Pair(logs, periods))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.e("FirestoreSyncService", "Fetch error: ${e.message}", e)
+            handleFirestoreError(e, OperationType.LIST, activePath)
             Result.failure(e)
         }
     }

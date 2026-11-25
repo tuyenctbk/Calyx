@@ -25,10 +25,11 @@ data class CycleLogEntity(
     val timestamp: Long = System.currentTimeMillis(),
     val phase: String = CyclePhase.FOLLICULAR.name,
     val flow: String = FlowIntensity.NONE.name,
-    val bbt: Float = 36.5f, // Basal Body Temp in Celsius
-    val hrv: Int = 58, // Heart Rate Variability ms
-    val sleepHours: Float = 7.5f,
-    val mood: String = "Balanced",
+    val bbt: Float = 0f, // Basal Body Temp in Celsius (0f = not logged)
+    val hrv: Int = 0, // Heart Rate Variability ms (0 = not logged)
+    val sleepHours: Float = 0f, // Sleep duration in hours (0f = not logged)
+    val sleepQuality: Int = 0, // Sleep quality rating 1 (Poor) to 5 (Restorative), 0 = not logged
+    val mood: String = "Calm & Grounded",
     val energyLevel: Int = 7, // 1 to 10
     val painLevel: Int = 0, // 0 (None) to 10 (Severe)
     val symptoms: String = "", // Comma-separated symptom tags

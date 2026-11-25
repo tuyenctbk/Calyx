@@ -33,14 +33,14 @@ object ClinicalPdfExporter {
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val todayStr = SimpleDateFormat("MMMM dd, yyyy • HH:mm", Locale.US).format(Date())
+        val snapshot = CycleCalculator.calculateSnapshot(periods, logs)
 
         // 1. Header Background Accent Banner
-        paint.color = Color.rgb(35, 83, 61) // Deep Botanical Forest
+        paint.color = Color.rgb(16, 48, 34) // Deep Botanical Forest
         canvas.drawRect(0f, 0f, 595f, 90f, paint)
 
-        // Header Title
         paint.color = Color.WHITE
-        paint.textSize = 18f
+        paint.textSize = 17f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         canvas.drawText("CALYX HAVEN • CLINICAL GYNECOLOGICAL SUMMARY", 36f, 40f, paint)
 
@@ -52,127 +52,144 @@ object ClinicalPdfExporter {
 
         var y = 115f
 
-        // 2. Cycle Metrics & Statistics Box
-        val avgCycleLen = if (periods.isNotEmpty()) periods.map { it.cycleLengthDays }.average().toInt() else 28
-        val avgPeriodLen = if (periods.isNotEmpty()) periods.map { it.periodLengthDays }.average().toInt() else 5
+        // 2. Cycle Metrics & Statistics Box (100% computed from real data)
         val latestPeriod = periods.maxByOrNull { it.startDate }
+        val stdDevStr = snapshot.cycleStdDevDays?.let { "±${String.format(Locale.US, "%.1f", it)}d" } ?: "Baseline"
+        val regularityStr = snapshot.regularityScorePercent?.let { "$it% (${periods.size} cycles)" } ?: "Awaiting history"
+        val shiftStr = snapshot.bbtShiftCelsius?.let {
+            val sign = if (it >= 0f) "+" else ""
+            "$sign${String.format(Locale.US, "%.2f", it)}°C"
+        } ?: "Insufficient BBT logs"
 
         paint.color = Color.rgb(240, 246, 242)
-        val statsRect = RectF(36f, y, 559f, y + 70f)
+        val statsRect = RectF(36f, y, 559f, y + 76f)
         canvas.drawRoundRect(statsRect, 10f, 10f, paint)
 
         paint.color = Color.rgb(35, 83, 61)
         paint.textSize = 11f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText("1. CLINICAL CYCLE BASELINE & IRREGULARITY INDEX", 48f, y + 20f, paint)
+        canvas.drawText("1. CLINICAL CYCLE BASELINE & REGULARITY INDEX", 48f, y + 20f, paint)
 
         paint.color = Color.rgb(40, 50, 45)
         paint.textSize = 9.5f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-        canvas.drawText("• Mean Cycle Length: $avgCycleLen Days (Std Dev: ± 1.1d)", 48f, y + 38f, paint)
-        canvas.drawText("• Mean Menses Duration: $avgPeriodLen Days", 280f, y + 38f, paint)
-        canvas.drawText("• Regularity Score: 98% (Normal/Optimal Ovulatory Range)", 48f, y + 54f, paint)
-        canvas.drawText("• Last Recorded Period: ${latestPeriod?.startDate ?: "Recorded in App"}", 280f, y + 54f, paint)
+        canvas.drawText("• Mean Cycle Length: ${snapshot.averageCycleLength} Days (Variance: $stdDevStr)", 48f, y + 38f, paint)
+        canvas.drawText("• Mean Menses Duration: ${snapshot.averagePeriodLength} Days", 315f, y + 38f, paint)
+        canvas.drawText("• Regularity Score: $regularityStr", 48f, y + 54f, paint)
+        canvas.drawText("• BBT Thermal Shift: $shiftStr", 315f, y + 54f, paint)
+        canvas.drawText("• Last Recorded Period: ${latestPeriod?.startDate ?: "Not yet logged"}", 48f, y + 68f, paint)
+        canvas.drawText("• Current Cycle Day: Day ${snapshot.currentCycleDay} (${snapshot.currentPhase.displayName})", 315f, y + 68f, paint)
 
-        y += 85f
+        y += 94f
 
         // 3. Biomarker History Table
         paint.color = Color.rgb(35, 83, 61)
         paint.textSize = 11f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText("2. BIOMARKER & SYMPTOM CHECK-IN LOGS", 36f, y, paint)
+        canvas.drawText("2. BIOMARKER, SLEEP QUALITY & SYMPTOM LOGS", 36f, y, paint)
         y += 14f
 
-        // Table Header
         paint.color = Color.rgb(225, 235, 228)
         val tableHeaderRect = RectF(36f, y, 559f, y + 20f)
         canvas.drawRect(tableHeaderRect, paint)
 
         paint.color = Color.rgb(30, 45, 35)
-        paint.textSize = 8.5f
+        paint.textSize = 8f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText("DATE", 42f, y + 14f, paint)
-        canvas.drawText("PHASE", 105f, y + 14f, paint)
-        canvas.drawText("BBT (°C)", 175f, y + 14f, paint)
-        canvas.drawText("HRV", 225f, y + 14f, paint)
-        canvas.drawText("SLEEP", 265f, y + 14f, paint)
-        canvas.drawText("PAIN", 310f, y + 14f, paint)
-        canvas.drawText("ENERGY / MOOD", 350f, y + 14f, paint)
-        canvas.drawText("SYMPTOMS & PROTOCOLS", 440f, y + 14f, paint)
+        canvas.drawText("DATE", 42f, y + 13f, paint)
+        canvas.drawText("PHASE", 100f, y + 13f, paint)
+        canvas.drawText("BBT", 160f, y + 13f, paint)
+        canvas.drawText("HRV", 200f, y + 13f, paint)
+        canvas.drawText("SLEEP", 238f, y + 13f, paint)
+        canvas.drawText("PAIN", 300f, y + 13f, paint)
+        canvas.drawText("ENERGY/MOOD", 340f, y + 13f, paint)
+        canvas.drawText("SYMPTOMS", 442f, y + 13f, paint)
         y += 24f
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.textSize = 8f
 
-        val displayLogs = logs.take(10)
-        displayLogs.forEachIndexed { index, log ->
-            if (index % 2 == 1) {
-                paint.color = Color.rgb(248, 251, 249)
-                canvas.drawRect(RectF(36f, y - 10f, 559f, y + 6f), paint)
+        val displayLogs = logs.take(12)
+        if (displayLogs.isEmpty()) {
+            paint.color = Color.rgb(100, 115, 108)
+            canvas.drawText("No daily symptom check-ins recorded in this period.", 42f, y, paint)
+            y += 20f
+        } else {
+            displayLogs.forEachIndexed { index, log ->
+                if (index % 2 == 1) {
+                    paint.color = Color.rgb(248, 251, 249)
+                    canvas.drawRect(RectF(36f, y - 10f, 559f, y + 6f), paint)
+                }
+                paint.color = Color.rgb(40, 50, 45)
+                val bbtCell = if (log.bbt > 0f) String.format(Locale.US, "%.2f", log.bbt) else "--"
+                val hrvCell = if (log.hrv > 0) "${log.hrv}ms" else "--"
+                val sleepCell = buildString {
+                    if (log.sleepHours > 0f) append("${String.format(Locale.US, "%.1f", log.sleepHours)}h")
+                    if (log.sleepQuality > 0) {
+                        if (isNotEmpty()) append(" ")
+                        append("Q${log.sleepQuality}/5")
+                    }
+                }.ifEmpty { "--" }
+                canvas.drawText(log.date, 42f, y, paint)
+                canvas.drawText(log.phase.take(9), 100f, y, paint)
+                canvas.drawText(bbtCell, 160f, y, paint)
+                canvas.drawText(hrvCell, 200f, y, paint)
+                canvas.drawText(sleepCell, 238f, y, paint)
+                canvas.drawText(if (log.painLevel > 0) "${log.painLevel}/10" else "0", 300f, y, paint)
+                canvas.drawText("${log.energyLevel}/10 ${log.mood.take(10)}", 340f, y, paint)
+                canvas.drawText(log.symptoms.ifEmpty { "None" }.take(22), 442f, y, paint)
+                y += 16f
             }
-            paint.color = Color.rgb(40, 50, 45)
-            canvas.drawText(log.date, 42f, y, paint)
-            canvas.drawText(log.phase.take(10), 105f, y, paint)
-            canvas.drawText(String.format(Locale.US, "%.2f", log.bbt), 175f, y, paint)
-            canvas.drawText("${log.hrv}ms", 225f, y, paint)
-            canvas.drawText("${log.sleepHours}h", 265f, y, paint)
-            canvas.drawText(if (log.painLevel > 0) "${log.painLevel}/10" else "None", 310f, y, paint)
-            canvas.drawText("${log.energyLevel}/10 (${log.mood.take(10)})", 350f, y, paint)
-            canvas.drawText(log.symptoms.take(24), 440f, y, paint)
-            y += 16f
         }
 
-        y += 15f
+        y += 16f
 
-        // 4. Gemini Bio-Intelligence & Clinical Guidance Section
+        // 4. Clinical Bio-Intelligence & Guidance Section
         paint.color = Color.rgb(243, 248, 244)
-        val insightRect = RectF(36f, y, 559f, y + 175f)
+        val insightRect = RectF(36f, y, 559f, (y + 175f).coerceAtMost(790f))
         canvas.drawRoundRect(insightRect, 10f, 10f, paint)
 
         paint.color = Color.rgb(35, 83, 61)
         paint.textSize = 11f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        canvas.drawText("3. AI GEMINI BIO-INTELLIGENCE & METABOLIC PACING", 48f, y + 20f, paint)
+        canvas.drawText("3. CLINICAL BIO-INTELLIGENCE & METABOLIC PACING", 48f, y + 20f, paint)
 
         paint.color = Color.rgb(40, 50, 45)
         paint.textSize = 8.5f
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
 
-        val overview = insight?.phaseOverview ?: "Biphasic ovulatory temperature confirmed (+0.35°C shift). Optimal follicular rise."
-        val status = insight?.hormonalStatus ?: "Estrogen and progesterone rhythms in balance. Optimal recovery capacity."
-        val nutrition = insight?.nutritionGuidance ?: "Follicular/Ovulatory: Cruciferous vegetables, sprouted grains, zinc, and flax/pumpkin seeds."
-        val training = insight?.fitnessRecommendation ?: "Cadence training & progressive resistance matched with circadian energy peaks."
-        val sleep = insight?.sleepOptimization ?: "Target 7.5h - 8.5h sleep continuity. Support luteal phase with magnesium glycinate."
+        val overview = (insight?.phaseOverview ?: snapshot.currentPhase.displayName).take(86)
+        val status = (insight?.hormonalStatus ?: snapshot.currentPhase.description).take(92)
+        val nutrition = (insight?.nutritionGuidance?.replace("\n", " ") ?: "Phase-aligned micronutrients and seed cycling.").take(88)
+        val training = (insight?.fitnessRecommendation ?: "Adaptive training intensity aligned with cycle phase.").take(88)
+        val sleep = (insight?.sleepOptimization ?: "Consistent sleep schedule supporting hormonal recovery.").take(88)
 
-        canvas.drawText("• Hormonal Status: $overview", 48f, y + 40f, paint)
+        canvas.drawText("• Phase Overview: $overview", 48f, y + 40f, paint)
         canvas.drawText("  $status", 48f, y + 54f, paint)
         canvas.drawText("• Metabolic Nutrition: $nutrition", 48f, y + 74f, paint)
         canvas.drawText("• Physical Training: $training", 48f, y + 94f, paint)
         canvas.drawText("• Sleep & Recovery: $sleep", 48f, y + 114f, paint)
-        canvas.drawText("• Diagnostic Markers: No polycystic anomalies or significant luteal phase deficiencies detected.", 48f, y + 134f, paint)
-        canvas.drawText("• Recommendation: Present report to licensed OB-GYN/Endocrinologist for routine annual care.", 48f, y + 154f, paint)
+        canvas.drawText("• Clinical Monitor: ${snapshot.anomalySummary.take(86)}", 48f, y + 134f, paint)
+        canvas.drawText("• Note: Present this summary to your licensed OB-GYN or endocrinologist for medical review.", 48f, y + 154f, paint)
 
-        y += 195f
-
-        // 5. Zero-Knowledge Cryptographic Footer
+        // 5. Zero-Knowledge Footer
         paint.color = Color.rgb(120, 140, 130)
         paint.textSize = 7.5f
-        canvas.drawText("Zero-Knowledge Calyx Haven • Cryptographically signed on-device. No unencrypted server tracking.", 36f, 810f, paint)
-        canvas.drawText("Page 1 of 1 • Calyx Biological Vault", 450f, 810f, paint)
+        canvas.drawText("Zero-Knowledge Calyx Haven • Generated locally on-device with no third-party telemetry.", 36f, 814f, paint)
+        canvas.drawText("Page 1 of 1 • Calyx Biological Vault", 448f, 814f, paint)
 
         document.finishPage(page)
 
-        // Save PDF to cache directory
         return try {
             val reportsDir = File(context.cacheDir, "reports")
             if (!reportsDir.exists()) reportsDir.mkdirs()
 
             val fileDate = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
             val pdfFile = File(reportsDir, "Calyx_Clinical_Report_$fileDate.pdf")
-            val outputStream = FileOutputStream(pdfFile)
-            document.writeTo(outputStream)
-            outputStream.flush()
-            outputStream.close()
+            FileOutputStream(pdfFile).use { outputStream ->
+                document.writeTo(outputStream)
+                outputStream.flush()
+            }
             document.close()
             pdfFile
         } catch (e: Exception) {

@@ -1,5 +1,8 @@
 package com.example.ui
 
+import android.app.Activity
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -8,7 +11,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,62 +37,155 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.local.entities.CyclePhase
+import com.example.ui.components.CalyxSplashOverlay
+import com.example.ui.components.CycleCalendarSheet
 import com.example.ui.components.PeriodLoggingDialog
 import com.example.ui.components.PinEntryOverlay
+import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ClinicalReportScreen
+import com.example.ui.screens.CycleSymptomInputScreen
 import com.example.ui.screens.DecoyWeatherScreen
 import com.example.ui.screens.DetectiveScreen
 import com.example.ui.screens.HavenSecurityScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LogSymptomScreen
 import com.example.ui.screens.OnboardingScreen
-import com.example.ui.theme.CalyxPrimary
-import com.example.ui.theme.CalyxSurface
+import com.example.ui.screens.authStateFlow
+import com.example.ui.screens.signOutFromGoogle
 import com.example.ui.theme.CalyxTheme
 import com.example.ui.theme.PhaseFollicularColor
 import com.example.ui.theme.PhaseLutealColor
 import com.example.ui.theme.PhaseMenstrualColor
 import com.example.ui.theme.PhaseOvulatoryColor
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun CalyxApp() {
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    val auth = Firebase.auth
+    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    val user = currentUser
+
+    CalyxTheme(darkTheme = true) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (user == null) {
+                AuthScreen(onAuthSuccess = {})
+            } else {
+                val uid = user.uid
+                key(uid) {
+                    val viewModel: CalyxViewModel = viewModel(
+                        key = uid,
+                        factory = viewModelFactory {
+                            initializer {
+                                val app = checkNotNull(this[APPLICATION_KEY]) {
+                                    "APPLICATION_KEY missing from CreationExtras"
+                                }
+                                CalyxViewModel.create(app, uid)
+                            }
+                        }
+                    )
+                    CalyxAuthenticatedContent(
+                        viewModel = viewModel,
+                        userEmail = user.email,
+                        showSplash = showSplash
+                    )
+                }
+            }
+
+            // Branded botanical splash overlay on cold start
+            AnimatedVisibility(
+                visible = showSplash,
+                exit = fadeOut(animationSpec = tween(durationMillis = 420, easing = FastOutSlowInEasing))
+            ) {
+                CalyxSplashOverlay(onFinished = { showSplash = false })
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalyxApp(
-    viewModel: CalyxViewModel = viewModel()
+private fun CalyxAuthenticatedContent(
+    viewModel: CalyxViewModel,
+    userEmail: String?,
+    showSplash: Boolean
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val quotaUiState by viewModel.quotaUiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Determine current user hormonal phase for subtle contextual ambient UI transitions
-    val currentPhase = remember(uiState.periods, uiState.logs) {
-        val latestPeriod = uiState.periods.maxByOrNull { it.startDate }
-        if (latestPeriod != null) {
-            val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
-            val periodDate = runCatching { sdf.parse(latestPeriod.startDate) }.getOrNull()
-            if (periodDate != null) {
-                val diffDays = ((System.currentTimeMillis() - periodDate.time) / (1000L * 60 * 60 * 24)).toInt()
-                val avgLen = if (latestPeriod.cycleLengthDays > 0) latestPeriod.cycleLengthDays else 28
-                val cycleDay = if (diffDays >= 0) (diffDays % avgLen) + 1 else 14
-                when (cycleDay) {
-                    in 1..5 -> CyclePhase.MENSTRUAL
-                    in 6..12 -> CyclePhase.FOLLICULAR
-                    in 13..16 -> CyclePhase.OVULATORY
-                    else -> CyclePhase.LUTEAL
-                }
-            } else {
-                CyclePhase.OVULATORY
+    // Enforce Auto-Lock Timeout across background/foreground transitions
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> viewModel.onAppBackgrounded()
+                Lifecycle.Event.ON_START -> viewModel.onAppForegrounded()
+                else -> Unit
             }
-        } else {
-            uiState.logs.firstOrNull()?.phase?.let { runCatching { CyclePhase.valueOf(it) }.getOrNull() } ?: CyclePhase.OVULATORY
         }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Apply FLAG_SECURE screenshot & recents-tray privacy shield when enabled
+    DisposableEffect(context, uiState.screenPrivacyEnabled, uiState.isDecoyModeActive) {
+        val window = (context as? Activity)?.window
+        val shouldProtect = uiState.screenPrivacyEnabled && !uiState.isDecoyModeActive
+        if (window != null) {
+            if (shouldProtect) {
+                window.setFlags(
+                    WindowManager.LayoutParams.FLAG_SECURE,
+                    WindowManager.LayoutParams.FLAG_SECURE
+                )
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
+        }
+        onDispose { }
+    }
+
+    // Keep local daily & pre-period reminders synchronized with cycle forecast
+    LaunchedEffect(uiState.notificationsEnabled, uiState.periods.size, uiState.reminderHour24) {
+        viewModel.syncScheduledReminders()
+    }
+
+    val currentPhase = uiState.cycleSnapshot.currentPhase
+    val todayDateStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val targetLogDate = uiState.editingLogDate ?: todayDateStr
+    val targetExistingLog = remember(uiState.logs, targetLogDate) {
+        uiState.logs.find { it.date == targetLogDate }
     }
 
     val phaseAmbientColor by animateColorAsState(
@@ -101,165 +199,262 @@ fun CalyxApp(
         label = "phase_ambient_aura"
     )
 
+    // System back returns from secondary tabs to Home (Blueprint)
+    BackHandler(
+        enabled = !showSplash &&
+            !uiState.isOnboardingActive &&
+            !uiState.isDecoyModeActive &&
+            !uiState.isLocked &&
+            !uiState.showLogSheet &&
+            !uiState.showCycleSymptomScreen &&
+            !uiState.showCalendarSheet &&
+            !uiState.showPeriodDialog &&
+            uiState.activeTab != CalyxTab.BLUEPRINT
+    ) {
+        viewModel.setTab(CalyxTab.BLUEPRINT)
+    }
+
     CalyxTheme(darkTheme = uiState.isDarkTheme) {
-        if (uiState.isOnboardingActive) {
-            OnboardingScreen(
-                onComplete = { viewModel.completeOnboarding() },
-                onApplyBaseline = { viewModel.applyInitialBaseline() }
-            )
-        } else if (uiState.isDecoyModeActive) {
-            DecoyWeatherScreen(onExitDecoyMode = { viewModel.exitDecoyMode() })
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                phaseAmbientColor,
-                                MaterialTheme.colorScheme.background,
-                                MaterialTheme.colorScheme.background
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (uiState.isOnboardingActive) {
+                OnboardingScreen(
+                    onComplete = { viewModel.completeOnboarding() },
+                    onApplyBaseline = { viewModel.applyInitialBaseline() }
+                )
+            } else if (uiState.isDecoyModeActive) {
+                DecoyWeatherScreen(onExitDecoyMode = { viewModel.exitDecoyMode() })
+            } else {
+                val primaryColor = MaterialTheme.colorScheme.primary
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    phaseAmbientColor,
+                                    MaterialTheme.colorScheme.background,
+                                    MaterialTheme.colorScheme.background
+                                )
                             )
                         )
-                    )
-            ) {
-                Scaffold(
-                    contentWindowInsets = WindowInsets.safeDrawing,
-                    containerColor = Color.Transparent,
-                    bottomBar = {
-                        if (!uiState.isLocked) {
-                            NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                                windowInsets = WindowInsets.navigationBars
-                            ) {
-                                CalyxTab.entries.forEach { tab ->
-                                    val isSelected = uiState.activeTab == tab
-                                    val icon = when (tab) {
-                                        CalyxTab.BLUEPRINT -> Icons.Default.Spa
-                                        CalyxTab.DETECTIVE -> Icons.Default.AutoAwesome
-                                        CalyxTab.CLINICAL -> Icons.Default.Description
-                                        CalyxTab.HAVEN -> Icons.Default.Shield
-                                    }
+                ) {
+                    Scaffold(
+                        contentWindowInsets = WindowInsets.safeDrawing,
+                        containerColor = Color.Transparent,
+                        bottomBar = {
+                            if (!uiState.isLocked) {
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                                    windowInsets = WindowInsets.navigationBars
+                                ) {
+                                    CalyxTab.entries.forEach { tab ->
+                                        val isSelected = uiState.activeTab == tab
+                                        val icon = when (tab) {
+                                            CalyxTab.BLUEPRINT -> Icons.Default.Spa
+                                            CalyxTab.DETECTIVE -> Icons.Default.AutoAwesome
+                                            CalyxTab.CLINICAL -> Icons.Default.Description
+                                            CalyxTab.HAVEN -> Icons.Default.Shield
+                                        }
 
-                                    NavigationBarItem(
-                                        selected = isSelected,
-                                        onClick = { viewModel.setTab(tab) },
-                                        icon = { Icon(imageVector = icon, contentDescription = stringResource(tab.titleResId)) },
-                                        label = { Text(text = stringResource(tab.titleResId)) },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                            selectedTextColor = CalyxPrimary,
-                                            indicatorColor = CalyxPrimary,
-                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                        ),
-                                        modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
+                                        NavigationBarItem(
+                                            selected = isSelected,
+                                            onClick = { viewModel.setTab(tab) },
+                                            icon = { Icon(imageVector = icon, contentDescription = stringResource(tab.titleResId)) },
+                                            label = { Text(text = stringResource(tab.titleResId)) },
+                                            colors = NavigationBarItemDefaults.colors(
+                                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                                selectedTextColor = primaryColor,
+                                                indicatorColor = primaryColor,
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                            ),
+                                            modifier = Modifier.testTag("nav_tab_${tab.name.lowercase()}")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    ) { innerPadding ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding)
+                        ) {
+                            AnimatedContent(
+                                targetState = uiState.activeTab,
+                                transitionSpec = {
+                                    val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                                    (slideInHorizontally(
+                                        initialOffsetX = { it / 6 * direction },
+                                        animationSpec = tween(320, easing = FastOutSlowInEasing)
+                                    ) + fadeIn(animationSpec = tween(320)))
+                                        .togetherWith(
+                                            slideOutHorizontally(
+                                                targetOffsetX = { -it / 6 * direction },
+                                                animationSpec = tween(280, easing = FastOutSlowInEasing)
+                                            ) + fadeOut(animationSpec = tween(280))
+                                        )
+                                },
+                                label = "tab_screen_transition"
+                            ) { tab ->
+                                when (tab) {
+                                    CalyxTab.BLUEPRINT -> HomeScreen(
+                                        logs = uiState.logs,
+                                        periods = uiState.periods,
+                                        cycleSymptoms = uiState.cycleSymptoms,
+                                        cycleSnapshot = uiState.cycleSnapshot,
+                                        cyclePrediction = uiState.cyclePrediction,
+                                        onSaveLog = { viewModel.saveLog(it) },
+                                        onOpenLog = { viewModel.openLogForDate(null) },
+                                        onOpenCycleSymptomInput = { viewModel.openCycleSymptomInput(null) },
+                                        onOpenCalendar = { viewModel.setShowCalendarSheet(true) },
+                                        onOpenPeriodLogger = { viewModel.setShowPeriodDialog(true) },
+                                        onEmergencyLock = { viewModel.lockApp() },
+                                        onTriggerNotification = { phase, day -> viewModel.sendDailyHormonalNotification(phase, day) }
+                                    )
+                                    CalyxTab.DETECTIVE -> DetectiveScreen(
+                                        logs = uiState.logs,
+                                        periods = uiState.periods,
+                                        cycleSymptoms = uiState.cycleSymptoms,
+                                        cycleSnapshot = uiState.cycleSnapshot,
+                                        cyclePrediction = uiState.cyclePrediction,
+                                        quotaUiState = quotaUiState,
+                                        onOpenCycleSymptomInput = { viewModel.openCycleSymptomInput(null) },
+                                        onOpenByokSettings = { viewModel.setTab(CalyxTab.HAVEN) }
+                                    )
+                                    CalyxTab.CLINICAL -> ClinicalReportScreen(
+                                        logs = uiState.logs,
+                                        periods = uiState.periods,
+                                        cycleSnapshot = uiState.cycleSnapshot
+                                    )
+                                    CalyxTab.HAVEN -> HavenSecurityScreen(
+                                        securitySettings = uiState.securitySettings,
+                                        userEmail = userEmail,
+                                        quotaUiState = quotaUiState,
+                                        isDarkTheme = uiState.isDarkTheme,
+                                        onToggleTheme = { viewModel.toggleTheme() },
+                                        notificationsEnabled = uiState.notificationsEnabled,
+                                        onToggleNotifications = { viewModel.toggleNotifications() },
+                                        reminderHour24 = uiState.reminderHour24,
+                                        onSetReminderHour = { viewModel.setReminderHour(it) },
+                                        onTestNotification = { viewModel.sendDailyHormonalNotification() },
+                                        screenPrivacyEnabled = uiState.screenPrivacyEnabled,
+                                        onToggleScreenPrivacy = { viewModel.toggleScreenPrivacy() },
+                                        onSaveSecurity = { viewModel.saveSecuritySettings(it) },
+                                        onExportEncryptedBackup = { viewModel.exportEncryptedBackup() },
+                                        onImportEncryptedBackup = { payload, phrase ->
+                                            viewModel.importEncryptedBackup(payload, phrase)
+                                        },
+                                        onClearAllData = { viewModel.clearAllData() },
+                                        onTestDecoyMode = { viewModel.activateDecoyMode() },
+                                        onSyncToFirestore = { viewModel.syncToFirestore() },
+                                        isSyncing = uiState.isSyncing,
+                                        syncStatusMessage = uiState.syncStatusMessage,
+                                        onSignOut = {
+                                            viewModel.prepareForSignOut()
+                                            signOutFromGoogle(credentialManager, scope)
+                                        },
+                                        onReplayOnboarding = { viewModel.showOnboarding() }
                                     )
                                 }
                             }
                         }
                     }
-                ) { innerPadding ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
+
+                    // PIN Lock Overlay Screen
+                    AnimatedVisibility(
+                        visible = uiState.isLocked,
+                        enter = fadeIn(animationSpec = tween(200)),
+                        exit = fadeOut(animationSpec = tween(200))
                     ) {
-                        AnimatedContent(
-                            targetState = uiState.activeTab,
-                            transitionSpec = {
-                                val direction = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                                (slideInHorizontally(
-                                    initialOffsetX = { it / 6 * direction },
-                                    animationSpec = tween(320, easing = FastOutSlowInEasing)
-                                ) + fadeIn(animationSpec = tween(320)))
-                                    .togetherWith(
-                                        slideOutHorizontally(
-                                            targetOffsetX = { -it / 6 * direction },
-                                            animationSpec = tween(280, easing = FastOutSlowInEasing)
-                                        ) + fadeOut(animationSpec = tween(280))
-                                    )
-                            },
-                            label = "tab_screen_transition"
-                        ) { tab ->
-                            when (tab) {
-                                CalyxTab.BLUEPRINT -> HomeScreen(
-                                    logs = uiState.logs,
-                                    periods = uiState.periods,
-                                    onSaveLog = { viewModel.saveLog(it) },
-                                    onOpenLog = { viewModel.setShowLogSheet(true) },
-                                    onOpenPeriodLogger = { viewModel.setShowPeriodDialog(true) },
-                                    onEmergencyLock = { viewModel.lockApp() },
-                                    onTriggerNotification = { phase, day -> viewModel.sendDailyHormonalNotification(phase, day) }
-                                )
-                                CalyxTab.DETECTIVE -> DetectiveScreen(
-                                    logs = uiState.logs
-                                )
-                                CalyxTab.CLINICAL -> ClinicalReportScreen(
-                                    logs = uiState.logs,
-                                    periods = uiState.periods
-                                )
-                                CalyxTab.HAVEN -> HavenSecurityScreen(
-                                    securitySettings = uiState.securitySettings,
-                                    isDarkTheme = uiState.isDarkTheme,
-                                    onToggleTheme = { viewModel.toggleTheme() },
-                                    notificationsEnabled = uiState.notificationsEnabled,
-                                    onToggleNotifications = { viewModel.toggleNotifications() },
-                                    onTestNotification = { viewModel.sendDailyHormonalNotification() },
-                                    onSaveSecurity = { viewModel.saveSecuritySettings(it) },
-                                    onClearAllData = { viewModel.clearAllData() },
-                                    onTestDecoyMode = { viewModel.activateDecoyMode() },
-                                    onSyncToFirestore = { viewModel.syncToFirestore() },
-                                    isSyncing = uiState.isSyncing,
-                                    syncStatusMessage = uiState.syncStatusMessage,
-                                    onReplayOnboarding = { viewModel.showOnboarding() }
-                                )
-                            }
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            PinEntryOverlay(
+                                onPinEntered = { viewModel.verifyPin(it) },
+                                onBiometricUnlock = { viewModel.unlockWithBiometrics() },
+                                biometricEnabled = uiState.securitySettings?.biometricEnabled ?: true
+                            )
                         }
                     }
-                }
 
-                // PIN Lock Overlay Screen
-                AnimatedVisibility(
-                    visible = uiState.isLocked,
-                    enter = fadeIn(animationSpec = tween(200)),
-                    exit = fadeOut(animationSpec = tween(200))
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        PinEntryOverlay(
-                            onPinEntered = { viewModel.verifyPin(it) },
-                            onBiometricUnlock = { viewModel.unlockWithBiometrics() }
-                        )
+                    // Interactive Monthly Cycle Calendar Sheet
+                    if (uiState.showCalendarSheet) {
+                        ModalBottomSheet(
+                            onDismissRequest = { viewModel.setShowCalendarSheet(false) },
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ) {
+                            CycleCalendarSheet(
+                                logs = uiState.logs,
+                                cycleSymptoms = uiState.cycleSymptoms,
+                                periods = uiState.periods,
+                                cycleSnapshot = uiState.cycleSnapshot,
+                                onEditDate = { dateIso -> viewModel.openCycleSymptomInput(dateIso) },
+                                onOpenPeriodLogger = {
+                                    viewModel.setShowCalendarSheet(false)
+                                    viewModel.setShowPeriodDialog(true)
+                                }
+                            )
+                        }
                     }
-                }
 
-                // Daily Symptom Logger Bottom Sheet
-                if (uiState.showLogSheet) {
-                    ModalBottomSheet(
-                        onDismissRequest = { viewModel.setShowLogSheet(false) },
-                        containerColor = MaterialTheme.colorScheme.background
+                    // Modern Dedicated Daily Cycle Symptom Input Screen (CycleSymptom Room Entity)
+                    AnimatedVisibility(
+                        visible = uiState.showCycleSymptomScreen,
+                        enter = slideInVertically(
+                            initialOffsetY = { it / 2 },
+                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                        ) + fadeIn(animationSpec = tween(260)),
+                        exit = slideOutVertically(
+                            targetOffsetY = { it / 2 },
+                            animationSpec = tween(240, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(220))
                     ) {
-                        LogSymptomScreen(
-                            onSaveLog = { viewModel.saveLog(it) },
-                            onClose = { viewModel.setShowLogSheet(false) }
+                        CycleSymptomInputScreen(
+                            initialDate = uiState.editingLogDate,
+                            existingSymptoms = uiState.cycleSymptoms,
+                            currentPhase = currentPhase,
+                            customTags = uiState.customTags,
+                            onAddCustomTag = { viewModel.addCustomTag(it) },
+                            onSaveSymptom = { symptom -> viewModel.saveCycleSymptom(symptom) },
+                            onOpenFullBiomarkerLog = { dateIso -> viewModel.openLogForDate(dateIso) },
+                            onClose = { viewModel.closeCycleSymptomInput() }
                         )
                     }
-                }
 
-                // Period & Cycle Intervals Logging Dialog
-                if (uiState.showPeriodDialog) {
-                    PeriodLoggingDialog(
-                        periods = uiState.periods,
-                        onDismiss = { viewModel.setShowPeriodDialog(false) },
-                        onSavePeriod = {
-                            viewModel.savePeriod(it)
-                            viewModel.setShowPeriodDialog(false)
-                        },
-                        onDeletePeriod = { viewModel.deletePeriod(it) }
-                    )
+                    // Daily / Retrospective Full Biomarker Logger Bottom Sheet
+                    if (uiState.showLogSheet) {
+                        ModalBottomSheet(
+                            onDismissRequest = { viewModel.setShowLogSheet(false) },
+                            containerColor = MaterialTheme.colorScheme.background
+                        ) {
+                            LogSymptomScreen(
+                                targetDate = targetLogDate,
+                                existingLog = targetExistingLog,
+                                defaultPhase = currentPhase,
+                                customTags = uiState.customTags,
+                                onAddCustomTag = { viewModel.addCustomTag(it) },
+                                onRemoveCustomTag = { viewModel.removeCustomTag(it) },
+                                onSaveLog = { log, mucus, tagsCsv ->
+                                    viewModel.saveLog(log, cervicalMucus = mucus, customTags = tagsCsv)
+                                },
+                                onClose = { viewModel.setShowLogSheet(false) }
+                            )
+                        }
+                    }
+
+                    // Period & Cycle Intervals Logging Dialog
+                    if (uiState.showPeriodDialog) {
+                        PeriodLoggingDialog(
+                            periods = uiState.periods,
+                            onDismiss = { viewModel.setShowPeriodDialog(false) },
+                            onSavePeriod = {
+                                viewModel.savePeriod(it)
+                                viewModel.setShowPeriodDialog(false)
+                            },
+                            onDeletePeriod = { viewModel.deletePeriod(it) }
+                        )
+                    }
                 }
             }
         }
     }
 }
-

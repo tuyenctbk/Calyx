@@ -1,9 +1,7 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,9 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,25 +43,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.example.R
-import com.example.ui.theme.CalyxDarkBg
-import com.example.ui.theme.CalyxPrimary
 import com.example.ui.theme.CalyxRose
-import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.util.HapticUtil
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -74,6 +65,7 @@ import kotlinx.coroutines.launch
 fun PinEntryOverlay(
     onPinEntered: (String) -> Boolean,
     onBiometricUnlock: (() -> Unit)? = null,
+    biometricEnabled: Boolean = true,
     titleText: String = stringResource(R.string.pin_lock_title),
     subtitleText: String = stringResource(R.string.pin_lock_subtitle)
 ) {
@@ -85,12 +77,13 @@ fun PinEntryOverlay(
     val bioContentDescription = stringResource(R.string.pin_biometric_unlock)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val primaryColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CalyxDarkBg)
-            .clickable(enabled = false) {}, // Intercept all clicks to prevent background touches
+            .background(MaterialTheme.colorScheme.background)
+            .clickable(enabled = false) {},
         contentAlignment = Alignment.Center
     ) {
         Surface(
@@ -98,9 +91,9 @@ fun PinEntryOverlay(
                 .fillMaxWidth()
                 .padding(24.dp),
             shape = RoundedCornerShape(28.dp),
-            color = CalyxSurface,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 8.dp,
-            border = androidx.compose.foundation.BorderStroke(
+            border = BorderStroke(
                 1.dp,
                 if (isError) CalyxRose.copy(alpha = 0.6f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
             )
@@ -115,13 +108,13 @@ fun PinEntryOverlay(
                     modifier = Modifier
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(if (isError) CalyxRose.copy(alpha = 0.2f) else CalyxPrimary.copy(alpha = 0.15f)),
+                        .background(if (isError) CalyxRose.copy(alpha = 0.2f) else primaryColor.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Shield,
                         contentDescription = "Lock Shield",
-                        tint = if (isError) CalyxRose else CalyxPrimary,
+                        tint = if (isError) CalyxRose else primaryColor,
                         modifier = Modifier.size(30.dp)
                     )
                 }
@@ -146,7 +139,7 @@ fun PinEntryOverlay(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // PIN Indicator Dots with Error Animation
+                // PIN Indicator Dots
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -156,7 +149,7 @@ fun PinEntryOverlay(
                         val dotColor by animateColorAsState(
                             targetValue = when {
                                 isError -> CalyxRose
-                                isFilled -> CalyxPrimary
+                                isFilled -> primaryColor
                                 else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                             },
                             label = "dot_color"
@@ -169,7 +162,7 @@ fun PinEntryOverlay(
                                 .background(dotColor)
                                 .border(
                                     width = 1.dp,
-                                    color = if (isError) CalyxRose else if (isFilled) CalyxPrimary else MaterialTheme.colorScheme.outline,
+                                    color = if (isError) CalyxRose else if (isFilled) primaryColor else MaterialTheme.colorScheme.outline,
                                     shape = CircleShape
                                 )
                         )
@@ -178,7 +171,6 @@ fun PinEntryOverlay(
 
                 Spacer(modifier = Modifier.height(28.dp))
 
-                // Numeric Keypad
                 val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "BIO", "0", "DEL")
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,23 +182,25 @@ fun PinEntryOverlay(
                         ) {
                             for (col in 0..2) {
                                 val key = keys[row * 3 + col]
+                                val isBioKey = key == "BIO"
+                                val isKeyEnabled = !isBioKey || (biometricEnabled && onBiometricUnlock != null)
+
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(56.dp)
+                                        .alpha(if (isKeyEnabled) 1f else 0.3f)
                                         .clip(RoundedCornerShape(18.dp))
                                         .background(
-                                            if (key == "BIO") CalyxPrimary.copy(alpha = 0.15f)
-                                            else CalyxSurfaceVariant
+                                            if (isBioKey) primaryColor.copy(alpha = 0.15f)
+                                            else MaterialTheme.colorScheme.surfaceVariant
                                         )
                                         .testTag("pin_key_$key")
-                                        .clickable {
+                                        .clickable(enabled = isKeyEnabled) {
                                             HapticUtil.performHeartbeat(context)
                                             isError = false
                                             when (key) {
-                                                "BIO" -> {
-                                                    onBiometricUnlock?.invoke()
-                                                }
+                                                "BIO" -> onBiometricUnlock?.invoke()
                                                 "DEL" -> {
                                                     if (enteredPin.isNotEmpty()) enteredPin = enteredPin.dropLast(1)
                                                 }
@@ -248,7 +242,7 @@ fun PinEntryOverlay(
                                             Icon(
                                                 imageVector = Icons.Default.Fingerprint,
                                                 contentDescription = bioContentDescription,
-                                                tint = CalyxPrimary,
+                                                tint = primaryColor,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
@@ -266,7 +260,6 @@ fun PinEntryOverlay(
                         }
                     }
                 }
-
             }
         }
     }
@@ -280,6 +273,7 @@ fun SeedPhraseDialog(
     val clipboardManager = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
     val words = seedPhrase.split(" ")
+    val primaryColor = MaterialTheme.colorScheme.primary
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -288,7 +282,7 @@ fun SeedPhraseDialog(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = "Zero Knowledge Vault",
-                    tint = CalyxPrimary,
+                    tint = primaryColor,
                     modifier = Modifier.padding(end = 8.dp)
                 )
                 Text(text = "24-Word Recovery Phrase")
@@ -325,7 +319,7 @@ fun SeedPhraseDialog(
                                 Text(
                                     text = "${index + 1}.",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = CalyxPrimary,
+                                    color = primaryColor,
                                     modifier = Modifier.width(24.dp)
                                 )
                                 Text(
@@ -346,7 +340,7 @@ fun SeedPhraseDialog(
                     clipboardManager.setText(AnnotatedString(seedPhrase))
                     copied = true
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = CalyxPrimary)
+                colors = ButtonDefaults.buttonColors(containerColor = primaryColor)
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentCopy,

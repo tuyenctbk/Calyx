@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,10 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Mood
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -31,11 +34,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,17 +54,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePhase
-import com.example.ui.theme.CalyxPrimary
 import com.example.ui.theme.CalyxRose
 import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.ui.theme.CalyxTertiary
+import com.example.util.CycleCalculator
 import com.example.util.HapticUtil
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -69,30 +76,39 @@ fun QuickSymptomInputSheet(
     todayLog: CycleLogEntity?,
     currentPhase: CyclePhase,
     onDismiss: () -> Unit,
-    onSaveLog: (CycleLogEntity) -> Unit
+    onSaveLog: (CycleLogEntity) -> Unit,
+    onOpenFullLog: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val primaryColor = MaterialTheme.colorScheme.primary
 
     val moodOptions = listOf(
-        Pair("🔥 Vibrant", "Energetic & confident"),
-        Pair("✨ Balanced", "Calm and focused"),
-        Pair("⚡ High Drive", "Peak cognitive power"),
-        Pair("🌧️ Sensitive", "Tender and reflective"),
-        Pair("😴 Low Battery", "Rest & recovery needed")
+        Pair("Radiant", "✨ Radiant"),
+        Pair("Calm & Grounded", "🌿 Balanced"),
+        Pair("High Drive", "⚡ High Drive"),
+        Pair("Sensitive", "🌸 Sensitive"),
+        Pair("Fatigued", "😴 Low Battery")
     )
     var selectedMood by remember {
-        mutableStateOf(todayLog?.mood ?: "✨ Balanced")
+        mutableStateOf(todayLog?.mood?.ifBlank { "Calm & Grounded" } ?: "Calm & Grounded")
     }
 
     val energyPresets = listOf(
-        Pair("Low (1-3)", 2),
-        Pair("Mod (4-6)", 5),
-        Pair("High (7-8)", 8),
-        Pair("Peak (9-10)", 10)
+        Pair("Low (2)", 2),
+        Pair("Mod (5)", 5),
+        Pair("High (8)", 8),
+        Pair("Peak (10)", 10)
     )
     var selectedEnergy by remember {
         mutableIntStateOf(todayLog?.energyLevel ?: 7)
+    }
+
+    var sleepQuality by remember {
+        mutableIntStateOf(if (todayLog != null && todayLog.sleepQuality in 1..5) todayLog.sleepQuality else 4)
+    }
+    var sleepHours by remember {
+        mutableFloatStateOf(if (todayLog != null && todayLog.sleepHours > 0f) todayLog.sleepHours else 7.5f)
     }
 
     val flowOptions = listOf("NONE", "SPOTTING", "LIGHT", "MEDIUM", "HEAVY")
@@ -113,7 +129,7 @@ fun QuickSymptomInputSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = CalyxSurface,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
@@ -132,15 +148,15 @@ fun QuickSymptomInputSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
-                            .background(CalyxPrimary.copy(alpha = 0.2f)),
+                            .background(primaryColor.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Mood,
                             contentDescription = null,
-                            tint = CalyxPrimary,
+                            tint = primaryColor,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -149,12 +165,12 @@ fun QuickSymptomInputSheet(
                         Text(
                             text = "QUICK BIOMARKER LOG",
                             style = MaterialTheme.typography.labelSmall,
-                            color = CalyxPrimary,
+                            color = primaryColor,
                             letterSpacing = 1.2.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "1-Tap Symptom & Mood Capture",
+                            text = "1-Tap Symptom, Mood & Sleep",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -188,24 +204,24 @@ fun QuickSymptomInputSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                moodOptions.forEach { mood ->
-                    val isSelected = selectedMood == mood.first
+                moodOptions.forEach { (key, label) ->
+                    val isSelected = selectedMood.equals(key, ignoreCase = true) || selectedMood.contains(key, ignoreCase = true)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) CalyxSecondary.copy(alpha = 0.25f) else CalyxSurfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
+                        color = if (isSelected) CalyxSecondary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
                             1.dp,
                             if (isSelected) CalyxSecondary else Color.Transparent
                         ),
                         modifier = Modifier
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
-                                selectedMood = mood.first
+                                selectedMood = key
                             }
-                            .testTag("mood_chip_${mood.first.filter { it.isLetter() }}")
+                            .testTag("mood_chip_${key.filter { it.isLetter() }}")
                     ) {
                         Text(
-                            text = mood.first,
+                            text = label,
                             style = MaterialTheme.typography.labelMedium,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -225,12 +241,12 @@ fun QuickSymptomInputSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Bolt, contentDescription = null, tint = CalyxPrimary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Bolt, contentDescription = null, tint = primaryColor, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "2. ENERGY LEVEL",
                         style = MaterialTheme.typography.labelSmall,
-                        color = CalyxPrimary,
+                        color = primaryColor,
                         letterSpacing = 1.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -239,7 +255,7 @@ fun QuickSymptomInputSheet(
                     text = "$selectedEnergy / 10",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = CalyxPrimary
+                    color = primaryColor
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -252,10 +268,10 @@ fun QuickSymptomInputSheet(
                     val isSelected = selectedEnergy == preset.second
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) CalyxPrimary.copy(alpha = 0.25f) else CalyxSurfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
+                        color = if (isSelected) primaryColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
                             1.dp,
-                            if (isSelected) CalyxPrimary else Color.Transparent
+                            if (isSelected) primaryColor else Color.Transparent
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -273,7 +289,7 @@ fun QuickSymptomInputSheet(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) CalyxPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -282,12 +298,80 @@ fun QuickSymptomInputSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 3. Flow Intensity (Quick Select)
+            // 3. Sleep Duration & Sleep Quality (1-5)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Bedtime, contentDescription = null, tint = CalyxTertiary, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "3. SLEEP QUALITY & REST",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CalyxTertiary,
+                        letterSpacing = 1.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = "${String.format(Locale.US, "%.1f", sleepHours)}h • ${CycleCalculator.sleepQualityLabel(sleepQuality)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = CalyxTertiary
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                (1..5).forEach { rating ->
+                    val isSelected = sleepQuality == rating
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSelected) CalyxTertiary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(1.dp, if (isSelected) CalyxTertiary else Color.Transparent),
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                HapticUtil.performHeartbeat(context)
+                                sleepQuality = rating
+                            }
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "$rating/5",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isSelected) CalyxTertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            Slider(
+                value = sleepHours,
+                onValueChange = { sleepHours = it },
+                valueRange = 3f..12f,
+                colors = SliderDefaults.colors(thumbColor = CalyxTertiary, activeTrackColor = CalyxTertiary),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // 4. Flow Intensity
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.WaterDrop, contentDescription = null, tint = CalyxRose, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "3. FLOW INTENSITY",
+                    text = "4. FLOW INTENSITY",
                     style = MaterialTheme.typography.labelSmall,
                     color = CalyxRose,
                     letterSpacing = 1.sp,
@@ -304,8 +388,8 @@ fun QuickSymptomInputSheet(
                     val isSelected = selectedFlow.equals(flow, ignoreCase = true)
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) CalyxRose.copy(alpha = 0.22f) else CalyxSurfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
+                        color = if (isSelected) CalyxRose.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
                             1.dp,
                             if (isSelected) CalyxRose else Color.Transparent
                         ),
@@ -334,9 +418,9 @@ fun QuickSymptomInputSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 4. Quick Symptoms & Body Sensations
+            // 5. Quick Symptoms & Body Sensations
             Text(
-                text = "4. PHYSICAL & COGNITIVE SIGNALS",
+                text = "5. PHYSICAL & COGNITIVE SIGNALS",
                 style = MaterialTheme.typography.labelSmall,
                 color = CalyxTertiary,
                 letterSpacing = 1.sp,
@@ -353,19 +437,15 @@ fun QuickSymptomInputSheet(
                     val isSelected = selectedSymptoms.contains(symptom)
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) CalyxPrimary.copy(alpha = 0.22f) else CalyxSurfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
+                        color = if (isSelected) primaryColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
                             1.dp,
-                            if (isSelected) CalyxPrimary else Color.Transparent
+                            if (isSelected) primaryColor else Color.Transparent
                         ),
                         modifier = Modifier
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
-                                if (isSelected) {
-                                    selectedSymptoms.remove(symptom)
-                                } else {
-                                    selectedSymptoms.add(symptom)
-                                }
+                                if (isSelected) selectedSymptoms.remove(symptom) else selectedSymptoms.add(symptom)
                             }
                             .testTag("symptom_chip_${symptom.replace(" ", "_")}")
                     ) {
@@ -374,23 +454,26 @@ fun QuickSymptomInputSheet(
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 11.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) CalyxPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Save Action Button
             Button(
                 onClick = {
                     HapticUtil.performHeartbeat(context)
-                    val currentDate = todayLog?.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+                    val currentDate = todayLog?.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                     val newLog = (todayLog ?: CycleLogEntity(date = currentDate)).copy(
+                        timestamp = System.currentTimeMillis(),
                         mood = selectedMood,
                         energyLevel = selectedEnergy,
+                        sleepQuality = sleepQuality,
+                        sleepHours = String.format(Locale.US, "%.1f", sleepHours).toFloat(),
                         flow = selectedFlow,
                         symptoms = selectedSymptoms.joinToString(", "),
                         phase = currentPhase.name
@@ -398,11 +481,11 @@ fun QuickSymptomInputSheet(
                     onSaveLog(newLog)
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = CalyxPrimary),
+                colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
+                    .height(48.dp)
                     .testTag("save_quick_biomarker_button")
             ) {
                 Icon(
@@ -416,6 +499,34 @@ fun QuickSymptomInputSheet(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )
+            }
+
+            if (onOpenFullLog != null) {
+                Spacer(modifier = Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = {
+                        HapticUtil.performHeartbeat(context)
+                        onDismiss()
+                        onOpenFullLog()
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                        .testTag("open_full_biomarker_log_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tune,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.open_full_biomarker_log),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
     }

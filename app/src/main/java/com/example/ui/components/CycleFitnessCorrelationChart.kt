@@ -1,9 +1,9 @@
 package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -29,9 +29,11 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -50,16 +53,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePhase
 import com.example.ui.theme.CalyxPrimary
-import com.example.ui.theme.CalyxRose
 import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.ui.theme.CalyxTertiary
 import com.example.ui.theme.PhaseFollicularColor
 import com.example.ui.theme.PhaseLutealColor
@@ -68,39 +70,31 @@ import com.example.ui.theme.PhaseOvulatoryColor
 import com.example.util.HapticUtil
 
 enum class FitnessMetric(
-    val label: String,
+    val labelResId: Int,
     val unit: String,
     val primaryColor: Color,
-    val baselineData: List<Float>, // Menstrual, Follicular, Ovulatory, Luteal normalized (0-100)
-    val insight: String
+    val insightResId: Int
 ) {
     CARDIO_STRAIN(
-        label = "Cardio Strain",
-        unit = "Strain",
+        labelResId = R.string.fitness_metric_cardio_label,
+        unit = "Readiness %",
         primaryColor = CalyxSecondary,
-        baselineData = listOf(42f, 78f, 92f, 58f),
-        insight = "Peak VO2 max and cardio stamina surge during Follicular and Ovulatory phases."
+        insightResId = R.string.fitness_metric_cardio_insight
     ),
     STRENGTH_POWER(
-        label = "Strength & Power",
+        labelResId = R.string.fitness_metric_strength_label,
         unit = "Power %",
         primaryColor = CalyxPrimary,
-        baselineData = listOf(50f, 85f, 96f, 62f),
-        insight = "High estrogen pre-ovulation enhances muscle protein synthesis and neuromuscular firing."
+        insightResId = R.string.fitness_metric_strength_insight
     ),
     RECOVERY_HRV(
-        label = "Recovery / HRV",
-        unit = "ms / Score",
+        labelResId = R.string.fitness_metric_recovery_label,
+        unit = "Recovery %",
         primaryColor = CalyxTertiary,
-        baselineData = listOf(68f, 88f, 82f, 48f),
-        insight = "Elevated progesterone post-ovulation raises core temperature, reducing overnight HRV."
+        insightResId = R.string.fitness_metric_recovery_insight
     )
 }
 
-/**
- * Recharts-equivalent Compose canvas chart displaying the correlation
- * between menstrual cycle phases and historical fitness performance data.
- */
 @Composable
 fun CycleFitnessCorrelationChart(
     logs: List<CycleLogEntity> = emptyList(),
@@ -108,21 +102,55 @@ fun CycleFitnessCorrelationChart(
 ) {
     val context = LocalContext.current
     var selectedMetric by remember { mutableStateOf(FitnessMetric.STRENGTH_POWER) }
-    var hoveredPhaseIndex by remember { mutableIntStateOf(2) } // Default highlight Ovulatory peak
     var showExplanation by remember { mutableStateOf(false) }
 
     val phases = listOf(
-        Pair("Menses", PhaseMenstrualColor),
-        Pair("Follicular", PhaseFollicularColor),
-        Pair("Ovulatory", PhaseOvulatoryColor),
-        Pair("Luteal", PhaseLutealColor)
+        Triple(CyclePhase.MENSTRUAL, stringResource(R.string.flow_medium), PhaseMenstrualColor),
+        Triple(CyclePhase.FOLLICULAR, stringResource(R.string.phase_follicular), PhaseFollicularColor),
+        Triple(CyclePhase.OVULATORY, stringResource(R.string.phase_ovulatory), PhaseOvulatoryColor),
+        Triple(CyclePhase.LUTEAL, stringResource(R.string.phase_luteal), PhaseLutealColor)
     )
+
+    // Compute strictly user-backed averages per cycle phase (no hardcoded baseline mock data)
+    val phaseDataResult: Pair<List<Float?>, Int> = remember(logs, selectedMetric) {
+        val values: List<Float?> = phases.map { (phase, _, _) ->
+            val phaseLogs = logs.filter { it.phase.equals(phase.name, ignoreCase = true) }
+            when (selectedMetric) {
+                FitnessMetric.CARDIO_STRAIN, FitnessMetric.STRENGTH_POWER -> {
+                    val energies = phaseLogs.map { it.energyLevel }.filter { it in 1..10 }
+                    if (energies.isNotEmpty()) (energies.average().toFloat() * 10f).coerceIn(10f, 100f) else null
+                }
+                FitnessMetric.RECOVERY_HRV -> {
+                    val hrvs = phaseLogs.map { it.hrv }.filter { it > 0 }
+                    val sleeps = phaseLogs.map { it.sleepQuality }.filter { it in 1..5 }
+                    when {
+                        hrvs.isNotEmpty() -> hrvs.average().toFloat().coerceIn(20f, 100f)
+                        sleeps.isNotEmpty() -> (sleeps.average().toFloat() * 20f).coerceIn(20f, 100f)
+                        else -> null
+                    }
+                }
+            }
+        }
+        val userBackedCount = values.count { it != null }
+        Pair(values, userBackedCount)
+    }
+
+    val plottedValues = phaseDataResult.first
+    val userBackedPhases = phaseDataResult.second
+    val firstLoggedIndex = remember(plottedValues) {
+        plottedValues.indexOfFirst { it != null }.takeIf { it >= 0 } ?: 0
+    }
+    var hoveredPhaseIndex by remember(plottedValues) { mutableIntStateOf(firstLoggedIndex) }
+
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
 
     Card(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
+            .animateContentSize()
             .testTag("fitness_correlation_chart_card")
     ) {
         Column(
@@ -136,10 +164,13 @@ fun CycleFitnessCorrelationChart(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
                             .background(selectedMetric.primaryColor.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
@@ -158,14 +189,19 @@ fun CycleFitnessCorrelationChart(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "FITNESS CORRELATION TREND",
+                            text = if (userBackedPhases > 0) {
+                                stringResource(R.string.fitness_readiness_user_backed, userBackedPhases)
+                            } else {
+                                stringResource(R.string.fitness_readiness_model)
+                            },
                             style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
                             color = selectedMetric.primaryColor,
-                            letterSpacing = 1.2.sp,
+                            letterSpacing = 1.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Hormonal Phase vs. Athletic Output",
+                            text = stringResource(R.string.fitness_phase_vs_athletic),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -173,21 +209,49 @@ fun CycleFitnessCorrelationChart(
                     }
                 }
 
-                Surface(
-                    shape = CircleShape,
-                    color = CalyxSurfaceVariant,
-                    modifier = Modifier.clickable {
+                IconButton(
+                    onClick = {
                         HapticUtil.performHeartbeat(context)
                         showExplanation = !showExplanation
-                    }
+                    },
+                    modifier = Modifier.minimumInteractiveComponentSize()
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "Info",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Box(
                         modifier = Modifier
-                            .padding(6.dp)
-                            .size(16.dp)
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = stringResource(R.string.info_hint),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = showExplanation) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                ) {
+                    Text(
+                        text = if (userBackedPhases > 0) {
+                            stringResource(R.string.fitness_readiness_user_backed, userBackedPhases)
+                        } else {
+                            stringResource(R.string.fitness_no_logs_desc)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 11.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 16.sp,
+                        modifier = Modifier.padding(10.dp)
                     )
                 }
             }
@@ -199,7 +263,7 @@ fun CycleFitnessCorrelationChart(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                FitnessMetric.values().forEach { metric ->
+                FitnessMetric.entries.forEach { metric ->
                     val isSelected = selectedMetric == metric
                     FilterChip(
                         selected = isSelected,
@@ -207,11 +271,11 @@ fun CycleFitnessCorrelationChart(
                             HapticUtil.performHeartbeat(context)
                             selectedMetric = metric
                         },
-                        label = { Text(metric.label, fontSize = 11.sp) },
+                        label = { Text(stringResource(metric.labelResId), fontSize = 11.sp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = metric.primaryColor.copy(alpha = 0.2f),
                             selectedLabelColor = metric.primaryColor,
-                            containerColor = CalyxSurfaceVariant.copy(alpha = 0.5f),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = FilterChipDefaults.filterChipBorder(
@@ -221,6 +285,7 @@ fun CycleFitnessCorrelationChart(
                         ),
                         modifier = Modifier
                             .weight(1f)
+                            .minimumInteractiveComponentSize()
                             .testTag("fitness_metric_${metric.name.lowercase()}")
                     )
                 }
@@ -228,191 +293,237 @@ fun CycleFitnessCorrelationChart(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Interactive Chart Canvas
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-            ) {
-                Canvas(
+            if (userBackedPhases == 0) {
+                // Empty state card inviting the user to record symptoms
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp)
+                        .testTag("fitness_chart_empty_state")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.DirectionsRun,
+                            contentDescription = null,
+                            tint = selectedMetric.primaryColor.copy(alpha = 0.75f),
+                            modifier = Modifier.size(36.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.fitness_no_logs_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.fitness_no_logs_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 16.sp
+                        )
+                    }
+                }
+            } else {
+                // Interactive Chart Canvas with real user points
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(150.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures { offset ->
-                                val stepX = size.width / 4f
-                                val idx = (offset.x / stepX).toInt().coerceIn(0, 3)
-                                hoveredPhaseIndex = idx
-                                HapticUtil.performHeartbeat(context)
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(150.dp)
+                            .pointerInput(Unit) {
+                                detectTapGestures { offset ->
+                                    val stepX = size.width / 4f
+                                    val idx = (offset.x / stepX).toInt().coerceIn(0, 3)
+                                    hoveredPhaseIndex = idx
+                                    HapticUtil.performHeartbeat(context)
+                                }
+                            }
+                    ) {
+                        val w = size.width
+                        val h = size.height
+                        val paddingBottom = 24.dp.toPx()
+                        val paddingTop = 12.dp.toPx()
+                        val graphHeight = h - paddingBottom - paddingTop
+                        val stepX = w / 4f
+
+                        phases.forEachIndexed { index, triple ->
+                            val leftX = index * stepX
+                            drawRect(
+                                color = triple.third.copy(alpha = if (hoveredPhaseIndex == index) 0.14f else 0.05f),
+                                topLeft = Offset(leftX, 0f),
+                                size = Size(stepX, h - paddingBottom)
+                            )
+                        }
+
+                        listOf(0.25f, 0.5f, 0.75f, 1.0f).forEach { fraction ->
+                            val y = paddingTop + graphHeight * (1f - fraction)
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, y),
+                                end = Offset(w, y),
+                                strokeWidth = 1.dp.toPx(),
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                            )
+                        }
+
+                        val validPoints = mutableListOf<Pair<Int, Offset>>()
+                        plottedValues.forEachIndexed { idx, value ->
+                            if (value != null) {
+                                val px = idx * stepX + (stepX / 2f)
+                                val py = paddingTop + graphHeight * (1f - (value / 100f))
+                                validPoints.add(Pair(idx, Offset(px, py)))
                             }
                         }
-                ) {
-                    val w = size.width
-                    val h = size.height
-                    val paddingBottom = 24.dp.toPx()
-                    val paddingTop = 12.dp.toPx()
-                    val graphHeight = h - paddingBottom - paddingTop
-                    val stepX = w / 4f
 
-                    // 1. Draw Phase Background Band Shading
-                    phases.forEachIndexed { index, pair ->
-                        val leftX = index * stepX
-                        drawRect(
-                            color = pair.second.copy(alpha = if (hoveredPhaseIndex == index) 0.12f else 0.04f),
-                            topLeft = Offset(leftX, 0f),
-                            size = androidx.compose.ui.geometry.Size(stepX, h - paddingBottom)
-                        )
-                    }
+                        if (validPoints.size >= 2) {
+                            val linePath = Path().apply {
+                                moveTo(validPoints.first().second.x, validPoints.first().second.y)
+                                for (i in 0 until validPoints.size - 1) {
+                                    val p0 = validPoints[i].second
+                                    val p1 = validPoints[i + 1].second
+                                    val cx = (p0.x + p1.x) / 2f
+                                    cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+                                }
+                            }
 
-                    // 2. Horizontal Grid Lines (25%, 50%, 75%, 100%)
-                    listOf(0.25f, 0.5f, 0.75f, 1.0f).forEach { fraction ->
-                        val y = paddingTop + graphHeight * (1f - fraction)
-                        drawLine(
-                            color = Color.White.copy(alpha = 0.08f),
-                            start = Offset(0f, y),
-                            end = Offset(w, y),
-                            strokeWidth = 1.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-                        )
-                    }
+                            val areaPath = Path().apply {
+                                moveTo(validPoints.first().second.x, h - paddingBottom)
+                                lineTo(validPoints.first().second.x, validPoints.first().second.y)
+                                for (i in 0 until validPoints.size - 1) {
+                                    val p0 = validPoints[i].second
+                                    val p1 = validPoints[i + 1].second
+                                    val cx = (p0.x + p1.x) / 2f
+                                    cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
+                                }
+                                lineTo(validPoints.last().second.x, h - paddingBottom)
+                                close()
+                            }
 
-                    // 3. Compute Data Coordinates with Smooth Spline (Cubic Bezier)
-                    val points = selectedMetric.baselineData.mapIndexed { idx, value ->
-                        val px = idx * stepX + (stepX / 2f)
-                        val py = paddingTop + graphHeight * (1f - (value / 100f))
-                        Offset(px, py)
-                    }
-
-                    // 4. Area Gradient Fill under curve
-                    val areaPath = Path().apply {
-                        moveTo(points.first().x, h - paddingBottom)
-                        lineTo(points.first().x, points.first().y)
-                        for (i in 0 until points.size - 1) {
-                            val p0 = points[i]
-                            val p1 = points[i + 1]
-                            val cx = (p0.x + p1.x) / 2f
-                            cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
-                        }
-                        lineTo(points.last().x, h - paddingBottom)
-                        close()
-                    }
-
-                    drawPath(
-                        path = areaPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                selectedMetric.primaryColor.copy(alpha = 0.35f),
-                                selectedMetric.primaryColor.copy(alpha = 0.02f)
-                            ),
-                            startY = paddingTop,
-                            endY = h - paddingBottom
-                        )
-                    )
-
-                    // 5. Line Curve Stroke
-                    val linePath = Path().apply {
-                        moveTo(points.first().x, points.first().y)
-                        for (i in 0 until points.size - 1) {
-                            val p0 = points[i]
-                            val p1 = points[i + 1]
-                            val cx = (p0.x + p1.x) / 2f
-                            cubicTo(cx, p0.y, cx, p1.y, p1.x, p1.y)
-                        }
-                    }
-
-                    drawPath(
-                        path = linePath,
-                        color = selectedMetric.primaryColor,
-                        style = Stroke(width = 3.dp.toPx())
-                    )
-
-                    // 6. Draw Interactive Points and Active Cursor
-                    points.forEachIndexed { idx, point ->
-                        val isHovered = idx == hoveredPhaseIndex
-                        if (isHovered) {
-                            // Vertical guide line
-                            drawLine(
-                                color = selectedMetric.primaryColor.copy(alpha = 0.5f),
-                                start = Offset(point.x, paddingTop),
-                                end = Offset(point.x, h - paddingBottom),
-                                strokeWidth = 1.5.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
+                            drawPath(
+                                path = areaPath,
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        selectedMetric.primaryColor.copy(alpha = 0.32f),
+                                        selectedMetric.primaryColor.copy(alpha = 0.02f)
+                                    ),
+                                    startY = paddingTop,
+                                    endY = h - paddingBottom
+                                )
                             )
-                            // Outer glow circle
+
+                            drawPath(
+                                path = linePath,
+                                color = selectedMetric.primaryColor,
+                                style = Stroke(width = 3.dp.toPx())
+                            )
+                        }
+
+                        validPoints.forEach { (idx, point) ->
+                            val isHovered = idx == hoveredPhaseIndex
+                            if (isHovered) {
+                                drawLine(
+                                    color = selectedMetric.primaryColor.copy(alpha = 0.5f),
+                                    start = Offset(point.x, paddingTop),
+                                    end = Offset(point.x, h - paddingBottom),
+                                    strokeWidth = 1.5.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
+                                )
+                                drawCircle(
+                                    color = selectedMetric.primaryColor.copy(alpha = 0.32f),
+                                    radius = 9.dp.toPx(),
+                                    center = point
+                                )
+                            }
                             drawCircle(
-                                color = selectedMetric.primaryColor.copy(alpha = 0.35f),
-                                radius = 9.dp.toPx(),
+                                color = if (isHovered) Color.White else selectedMetric.primaryColor,
+                                radius = if (isHovered) 4.5.dp.toPx() else 3.5.dp.toPx(),
                                 center = point
                             )
                         }
-                        // Core dot
-                        drawCircle(
-                            color = if (isHovered) Color.White else selectedMetric.primaryColor,
-                            radius = if (isHovered) 4.5.dp.toPx() else 3.5.dp.toPx(),
-                            center = point
-                        )
                     }
                 }
-            }
 
-            // X-Axis Phase Labels Bar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround
-            ) {
-                phases.forEachIndexed { idx, pair ->
-                    val isSelected = idx == hoveredPhaseIndex
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clickable {
-                            HapticUtil.performHeartbeat(context)
-                            hoveredPhaseIndex = idx
-                        }
-                    ) {
-                        Text(
-                            text = pair.first,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 11.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            color = if (isSelected) pair.second else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "${selectedMetric.baselineData[idx].toInt()}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isSelected) selectedMetric.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Dynamic Context Insight Pill
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = CalyxSurfaceVariant.copy(alpha = 0.7f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+                // X-Axis Phase Labels Bar
                 Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ShowChart,
-                        contentDescription = null,
-                        tint = selectedMetric.primaryColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "${phases[hoveredPhaseIndex].first} Phase: ${selectedMetric.baselineData[hoveredPhaseIndex].toInt()}% capacity. ${selectedMetric.insight}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = 16.sp
-                    )
+                    phases.forEachIndexed { idx, triple ->
+                        val isSelected = idx == hoveredPhaseIndex
+                        val userVal = plottedValues[idx]
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .clickable {
+                                    HapticUtil.performHeartbeat(context)
+                                    hoveredPhaseIndex = idx
+                                }
+                        ) {
+                            Text(
+                                text = triple.second,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                color = if (isSelected) triple.third else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = if (userVal != null) "${userVal.toInt()}%" else "--",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isSelected) selectedMetric.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Dynamic Context Insight Pill
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ShowChart,
+                            contentDescription = null,
+                            tint = selectedMetric.primaryColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        val activeVal = plottedValues[hoveredPhaseIndex]
+                        Text(
+                            text = if (activeVal != null) {
+                                "${phases[hoveredPhaseIndex].second}: ${activeVal.toInt()}% capacity. ${stringResource(selectedMetric.insightResId)}"
+                            } else {
+                                "${phases[hoveredPhaseIndex].second}: ${stringResource(R.string.fitness_no_logs_title)}. ${stringResource(selectedMetric.insightResId)}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            lineHeight = 16.sp
+                        )
+                    }
                 }
             }
         }

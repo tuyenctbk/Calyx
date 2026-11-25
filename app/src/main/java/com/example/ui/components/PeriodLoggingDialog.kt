@@ -36,7 +36,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,11 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.local.entities.CyclePeriodEntity
-import com.example.ui.theme.CalyxPrimary
 import com.example.ui.theme.CalyxRose
-import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.util.HapticUtil
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -71,10 +66,12 @@ fun PeriodLoggingDialog(
     onDeletePeriod: (Long) -> Unit
 ) {
     val context = LocalContext.current
-    val sdf = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val sdf = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false } }
     val todayStr = remember { sdf.format(Date()) }
 
     var startDateInput by remember { mutableStateOf(todayStr) }
+    var dateValidationError by remember { mutableStateOf<String?>(null) }
     var periodDurationDays by remember { mutableIntStateOf(5) }
     var cycleLengthDays by remember { mutableIntStateOf(28) }
     var isNewPeriodMode by remember { mutableStateOf(false) }
@@ -89,7 +86,6 @@ fun PeriodLoggingDialog(
                     .fillMaxWidth()
                     .padding(vertical = 4.dp)
             ) {
-                // Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,12 +112,14 @@ fun PeriodLoggingDialog(
                                 text = "MENSTRUAL CYCLE LOG",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CalyxRose,
-                                letterSpacing = 1.sp
+                                letterSpacing = 1.sp,
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = "Period & Cycle Intervals",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -134,7 +132,6 @@ fun PeriodLoggingDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (!isNewPeriodMode) {
-                    // Quick Action: Add New Period Start Date
                     Button(
                         onClick = {
                             HapticUtil.performHeartbeat(context)
@@ -162,7 +159,6 @@ fun PeriodLoggingDialog(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // List of logged periods
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -173,11 +169,11 @@ fun PeriodLoggingDialog(
                             item {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = CalyxSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "No period history recorded yet. Tap 'Log Period Start Date' above to record your latest cycle.",
+                                        text = "No period history recorded yet. Tap 'Log Period Start Date' above to calibrate your cycle predictions.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(14.dp)
@@ -188,7 +184,7 @@ fun PeriodLoggingDialog(
                             items(periods.sortedByDescending { it.startDate }) { period ->
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
-                                    color = CalyxSurfaceVariant,
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
@@ -198,7 +194,7 @@ fun PeriodLoggingDialog(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(
                                                     Icons.Default.CalendarMonth,
@@ -226,13 +222,12 @@ fun PeriodLoggingDialog(
                                             onClick = {
                                                 HapticUtil.performHeartbeat(context)
                                                 onDeletePeriod(period.id)
-                                            },
-                                            modifier = Modifier.size(32.dp)
+                                            }
                                         ) {
                                             Icon(
                                                 Icons.Default.DeleteOutline,
                                                 contentDescription = "Delete",
-                                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f),
+                                                tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -242,7 +237,6 @@ fun PeriodLoggingDialog(
                         }
                     }
                 } else {
-                    // New Period Entry Form
                     Text(
                         text = "Period Start Date (YYYY-MM-DD)",
                         style = MaterialTheme.typography.labelSmall,
@@ -253,7 +247,12 @@ fun PeriodLoggingDialog(
 
                     OutlinedTextField(
                         value = startDateInput,
-                        onValueChange = { startDateInput = it },
+                        onValueChange = {
+                            startDateInput = it
+                            dateValidationError = null
+                        },
+                        isError = dateValidationError != null,
+                        supportingText = dateValidationError?.let { err -> { Text(err) } },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("period_start_date_input"),
@@ -264,7 +263,6 @@ fun PeriodLoggingDialog(
                         }
                     )
 
-                    // Quick Date Chips
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -281,19 +279,19 @@ fun PeriodLoggingDialog(
                         listOf("Today" to today, "Yesterday" to yesterday, "2 Days Ago" to twoDaysAgo).forEach { (label, date) ->
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
-                                color = if (startDateInput == date) CalyxRose.copy(alpha = 0.2f) else CalyxSurfaceVariant,
-                                modifier = Modifier
-                                    .clickable {
-                                        HapticUtil.performHeartbeat(context)
-                                        startDateInput = date
-                                    }
+                                color = if (startDateInput == date) CalyxRose.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.clickable {
+                                    HapticUtil.performHeartbeat(context)
+                                    startDateInput = date
+                                    dateValidationError = null
+                                }
                             ) {
                                 Text(
                                     text = label,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 11.sp,
                                     color = if (startDateInput == date) CalyxRose else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -301,7 +299,6 @@ fun PeriodLoggingDialog(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Period Bleeding Duration Slider
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -315,30 +312,23 @@ fun PeriodLoggingDialog(
                         onValueChange = { periodDurationDays = it.toInt() },
                         valueRange = 2f..10f,
                         steps = 7,
-                        colors = SliderDefaults.colors(
-                            thumbColor = CalyxRose,
-                            activeTrackColor = CalyxRose
-                        )
+                        colors = SliderDefaults.colors(thumbColor = CalyxRose, activeTrackColor = CalyxRose)
                     )
 
-                    // Total Cycle Length Slider
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(stringResource(R.string.dialog_expected_cycle), style = MaterialTheme.typography.labelMedium)
-                        Text("$cycleLengthDays Days", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = CalyxPrimary)
+                        Text("$cycleLengthDays Days", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = primaryColor)
                     }
 
                     Slider(
                         value = cycleLengthDays.toFloat(),
                         onValueChange = { cycleLengthDays = it.toInt() },
-                        valueRange = 20f..40f,
-                        steps = 19,
-                        colors = SliderDefaults.colors(
-                            thumbColor = CalyxPrimary,
-                            activeTrackColor = CalyxPrimary
-                        )
+                        valueRange = 21f..40f,
+                        steps = 18,
+                        colors = SliderDefaults.colors(thumbColor = primaryColor, activeTrackColor = primaryColor)
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -349,7 +339,7 @@ fun PeriodLoggingDialog(
                     ) {
                         Button(
                             onClick = { isNewPeriodMode = false },
-                            colors = ButtonDefaults.buttonColors(containerColor = CalyxSurfaceVariant),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -358,20 +348,21 @@ fun PeriodLoggingDialog(
 
                         Button(
                             onClick = {
-                                HapticUtil.performHeartbeat(context)
-                                val calEnd = Calendar.getInstance()
-                                try {
-                                    val parsedStart = sdf.parse(startDateInput)
-                                    if (parsedStart != null) calEnd.time = parsedStart
-                                } catch (e: Exception) {
-                                    // Keep current
+                                val parsedStart = runCatching { sdf.parse(startDateInput.trim()) }.getOrNull()
+                                if (parsedStart == null || !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(startDateInput.trim())) {
+                                    dateValidationError = "Use YYYY-MM-DD format"
+                                    return@Button
                                 }
-                                calEnd.add(Calendar.DAY_OF_YEAR, periodDurationDays)
+                                HapticUtil.performHeartbeat(context)
+                                val calEnd = Calendar.getInstance().apply {
+                                    time = parsedStart
+                                    add(Calendar.DAY_OF_YEAR, (periodDurationDays - 1).coerceAtLeast(1))
+                                }
                                 val calculatedEndDate = sdf.format(calEnd.time)
 
                                 onSavePeriod(
                                     CyclePeriodEntity(
-                                        startDate = startDateInput,
+                                        startDate = startDateInput.trim(),
                                         endDate = calculatedEndDate,
                                         cycleLengthDays = cycleLengthDays,
                                         periodLengthDays = periodDurationDays
@@ -393,7 +384,7 @@ fun PeriodLoggingDialog(
                 }
             }
         },
-        containerColor = CalyxSurface,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(24.dp)
     )
 }

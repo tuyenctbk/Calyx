@@ -1,10 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,17 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Opacity
-import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
@@ -40,6 +37,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,23 +45,41 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.CalyxPrimary
+import com.example.R
 import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.ui.theme.CalyxTertiary
 import com.example.util.HapticUtil
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private data class HourlyForecast(val time: String, val temp: String, val icon: ImageVector)
 private data class DailyForecast(val day: String, val condition: String, val minTemp: String, val maxTemp: String, val icon: ImageVector)
+private data class StationWeatherProfile(
+    val name: String,
+    val currentTemp: String,
+    val conditionSummary: String,
+    val high: String,
+    val low: String,
+    val aqi: String,
+    val wind: String,
+    val humidity: String,
+    val heroIcon: ImageVector,
+    val hourly: List<HourlyForecast>,
+    val daily: List<DailyForecast>
+)
 
 @Composable
 fun DecoyWeatherScreen(
@@ -72,29 +88,145 @@ fun DecoyWeatherScreen(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+    val primaryColor = MaterialTheme.colorScheme.primary
 
-    var selectedCity by remember { mutableStateOf("San Francisco") }
+    // Localized station chips
+    val localStationTitle = remember {
+        val tzId = TimeZone.getDefault().id
+        val parsedCity = tzId.substringAfterLast("/").replace("_", " ").trim()
+        if (parsedCity.isNotEmpty() && !parsedCity.equals("UTC", ignoreCase = true) && !parsedCity.equals("GMT", ignoreCase = true)) {
+            parsedCity
+        } else {
+            null
+        }
+    }
+    val defaultLocalStation = stringResource(R.string.station_local)
+    val localStationName = localStationTitle ?: defaultLocalStation
 
-    val hourlyList = listOf(
-        HourlyForecast("Now", "22°", Icons.Default.WbSunny),
-        HourlyForecast("1 PM", "23°", Icons.Default.WbSunny),
-        HourlyForecast("2 PM", "24°", Icons.Default.WbSunny),
-        HourlyForecast("3 PM", "23°", Icons.Default.Cloud),
-        HourlyForecast("4 PM", "21°", Icons.Default.Cloud),
-        HourlyForecast("5 PM", "20°", Icons.Default.WbSunny),
-        HourlyForecast("6 PM", "19°", Icons.Default.WbTwilight),
-        HourlyForecast("7 PM", "18°", Icons.Default.WbTwilight)
-    )
+    val stationCoastal = stringResource(R.string.station_coastal)
+    val stationHighland = stringResource(R.string.station_highland)
+    val stationHarbor = stringResource(R.string.station_harbor)
+    val stationValley = stringResource(R.string.station_valley)
 
-    val dailyList = listOf(
-        DailyForecast("Today", "Sunny", "15°", "24°", Icons.Default.WbSunny),
-        DailyForecast("Tue", "Mostly Sunny", "14°", "23°", Icons.Default.WbSunny),
-        DailyForecast("Wed", "Partly Cloudy", "13°", "21°", Icons.Default.Cloud),
-        DailyForecast("Thu", "Scattered Showers", "12°", "18°", Icons.Default.WaterDrop),
-        DailyForecast("Fri", "Clear", "14°", "22°", Icons.Default.WbSunny),
-        DailyForecast("Sat", "Sunny", "16°", "25°", Icons.Default.WbSunny),
-        DailyForecast("Sun", "Sunny", "15°", "24°", Icons.Default.WbSunny)
-    )
+    val stationNames = remember(localStationName, stationCoastal, stationHighland, stationHarbor, stationValley) {
+        listOf(localStationName, stationCoastal, stationHighland, stationHarbor, stationValley)
+    }
+
+    // Localized condition strings
+    val condClear = stringResource(R.string.weather_clear)
+    val condSunny = stringResource(R.string.weather_sunny)
+    val condPartlyCloudy = stringResource(R.string.weather_partly_cloudy)
+    val condMildBreeze = stringResource(R.string.weather_mild_breeze)
+    val condLightShowers = stringResource(R.string.weather_light_showers)
+    val condMostlySunny = stringResource(R.string.weather_mostly_sunny)
+    val condOvercast = stringResource(R.string.weather_overcast)
+    val nowLabel = stringResource(R.string.now_label)
+
+    val stationProfiles = remember(
+        stationNames, condClear, condSunny, condPartlyCloudy, condMildBreeze, condLightShowers, condMostlySunny, condOvercast, nowLabel
+    ) {
+        val nowCal = Calendar.getInstance()
+        val currentHour = nowCal.get(Calendar.HOUR_OF_DAY)
+        val month = nowCal.get(Calendar.MONTH) // 0..11
+        val dayOfYear = nowCal.get(Calendar.DAY_OF_YEAR)
+
+        // Seasonal baseline temperature in Celsius
+        val seasonalBase = when (month) {
+            11, 0, 1 -> 11 // Winter
+            2, 3, 4 -> 17  // Spring
+            5, 6, 7 -> 24  // Summer
+            else -> 16     // Autumn
+        }
+
+        val hourFormat = SimpleDateFormat("h a", Locale.getDefault())
+        val dayFormat = SimpleDateFormat("EEE", Locale.getDefault())
+
+        val offsets = mapOf(
+            stationNames[0] to 0,
+            stationNames[1] to -2,
+            stationNames[2] to -4,
+            stationNames[3] to -1,
+            stationNames[4] to 2
+        )
+
+        stationNames.associateWith { stationName ->
+            val offset = offsets[stationName] ?: 0
+            val stationBase = seasonalBase + offset
+
+            // Diurnal temperature fluctuation: Peak at 14:00 (+5°C), trough at 05:00 (-3°C)
+            val diurnalDelta = (sin((currentHour - 8) * Math.PI / 12) * 4.5).roundToInt()
+            val currentTempInt = (stationBase + diurnalDelta).coerceIn(-10, 42)
+            val highTempInt = stationBase + 5
+            val lowTempInt = stationBase - 4
+
+            val heroIcon = when {
+                currentHour in 6..18 && diurnalDelta >= 0 -> Icons.Default.WbSunny
+                currentHour in 6..18 -> Icons.Default.Cloud
+                else -> Icons.Default.WbTwilight
+            }
+
+            val summary = when {
+                currentHour in 7..17 && diurnalDelta >= 2 -> "$condSunny • Feels like ${currentTempInt + 1}°"
+                currentHour in 6..19 -> "$condPartlyCloudy • Feels like $currentTempInt°"
+                else -> "$condClear • Feels like ${currentTempInt - 1}°"
+            }
+
+            val aqiValue = (20 + (dayOfYear % 15) + (offset * -1)).coerceIn(12, 45)
+            val windSpeed = (12 + (dayOfYear % 10) + (offset * 2)).coerceIn(8, 28)
+            val humidityValue = (50 + (10 - diurnalDelta * 2) + offset).coerceIn(40, 85)
+
+            // Dynamic Hourly Forecast (next 6 hours)
+            val hourlyList = (0..5).map { step ->
+                val stepCal = Calendar.getInstance().apply { add(Calendar.HOUR_OF_DAY, step) }
+                val stepHour = stepCal.get(Calendar.HOUR_OF_DAY)
+                val stepDelta = (sin((stepHour - 8) * Math.PI / 12) * 4.5).roundToInt()
+                val stepTemp = "${(stationBase + stepDelta).coerceIn(-10, 42)}°"
+                val timeLabel = if (step == 0) nowLabel else hourFormat.format(stepCal.time)
+                val stepIcon = when {
+                    stepHour in 6..17 && stepDelta >= 1 -> Icons.Default.WbSunny
+                    stepHour in 6..19 -> Icons.Default.Cloud
+                    stepHour in 19..21 -> Icons.Default.WbTwilight
+                    else -> Icons.Default.Cloud
+                }
+                HourlyForecast(timeLabel, stepTemp, stepIcon)
+            }
+
+            // Dynamic 5-Day Forecast
+            val dailyConditions = listOf(
+                Pair(condMostlySunny, Icons.Default.WbSunny),
+                Pair(condMildBreeze, Icons.Default.Cloud),
+                Pair(condPartlyCloudy, Icons.Default.Cloud),
+                Pair(condSunny, Icons.Default.WbSunny),
+                Pair(condOvercast, Icons.Default.Cloud)
+            )
+
+            val dailyList = (0..4).map { dayStep ->
+                val dayCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, dayStep) }
+                val dayLabel = dayFormat.format(dayCal.time)
+                val condPair = dailyConditions[(dayStep + (dayOfYear % 5)) % dailyConditions.size]
+                val dHigh = "${highTempInt + ((dayStep % 3) - 1)}°"
+                val dLow = "${lowTempInt + ((dayStep % 2) - 1)}°"
+                DailyForecast(dayLabel, condPair.first, dLow, dHigh, condPair.second)
+            }
+
+            StationWeatherProfile(
+                name = stationName,
+                currentTemp = "$currentTempInt°C",
+                conditionSummary = summary,
+                high = "$highTempInt°",
+                low = "$lowTempInt°",
+                aqi = "$aqiValue (Good)",
+                wind = "$windSpeed km/h",
+                humidity = "$humidityValue%",
+                heroIcon = heroIcon,
+                hourly = hourlyList,
+                daily = dailyList
+            )
+        }
+    }
+
+    var selectedStation by remember { mutableStateOf(stationNames.first()) }
+    val activeProfile = stationProfiles[selectedStation] ?: stationProfiles.values.first()
 
     Column(
         modifier = modifier
@@ -105,7 +237,7 @@ fun DecoyWeatherScreen(
             .verticalScroll(scrollState)
             .padding(horizontal = 20.dp, vertical = 14.dp)
     ) {
-        // Top Header
+        // Top Header (long-press location or lock icon to discreetly exit decoy mode)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -113,32 +245,34 @@ fun DecoyWeatherScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.pointerInput(Unit) {
-                    detectTapGestures(
-                        onLongPress = {
-                            HapticUtil.performHeartbeat(context)
-                            onExitDecoyMode()
-                        }
-                    )
-                }
+                modifier = Modifier
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onLongPress = {
+                                HapticUtil.performHeartbeat(context)
+                                onExitDecoyMode()
+                            }
+                        )
+                    }
+                    .testTag("decoy_header_station")
             ) {
                 Icon(
                     imageVector = Icons.Default.LocationOn,
-                    contentDescription = "Location",
-                    tint = CalyxPrimary,
+                    contentDescription = stringResource(R.string.decoy_local_conditions),
+                    tint = primaryColor,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Column {
                     Text(
-                        text = "AETHER WEATHER",
+                        text = stringResource(R.string.decoy_weather_title),
                         style = MaterialTheme.typography.labelSmall,
-                        color = CalyxPrimary,
+                        color = primaryColor,
                         letterSpacing = 1.5.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "$selectedCity • Live Radar",
+                        text = "${activeProfile.name} • ${stringResource(R.string.decoy_local_conditions)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -149,12 +283,15 @@ fun DecoyWeatherScreen(
                 onClick = {
                     HapticUtil.performHeartbeat(context)
                     onExitDecoyMode()
-                }
+                },
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .testTag("exit_decoy_mode_button")
             ) {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "Discreet Unlock",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
+                    contentDescription = stringResource(R.string.lock_haven),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -162,38 +299,43 @@ fun DecoyWeatherScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // City Selector Chips
+        // Station Selector Chips
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(listOf("San Francisco", "New York", "London", "Tokyo", "Paris")) { city ->
-                val isSelected = selectedCity == city
+            items(stationNames) { station ->
+                val isSelected = selectedStation == station
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (isSelected) CalyxPrimary.copy(alpha = 0.25f) else CalyxSurface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) CalyxPrimary else Color.Transparent),
-                    modifier = Modifier.clickable {
-                        HapticUtil.performHeartbeat(context)
-                        selectedCity = city
-                    }
+                    color = if (isSelected) primaryColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, if (isSelected) primaryColor else Color.Transparent),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clickable {
+                            HapticUtil.performHeartbeat(context)
+                            selectedStation = station
+                        }
+                        .testTag("station_chip_$station")
                 ) {
                     Text(
-                        text = city,
+                        text = station,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isSelected) CalyxPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                     )
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         // Hero Weather Card
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -203,23 +345,23 @@ fun DecoyWeatherScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Icon(
-                    imageVector = Icons.Default.WbSunny,
-                    contentDescription = "Sunny",
+                    imageVector = activeProfile.heroIcon,
+                    contentDescription = activeProfile.conditionSummary,
                     tint = CalyxTertiary,
-                    modifier = Modifier.size(64.dp)
+                    modifier = Modifier.size(60.dp)
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Text(
-                    text = "23°C",
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 64.sp),
+                    text = activeProfile.currentTemp,
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 60.sp),
                     fontWeight = FontWeight.Light,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
-                    text = "Mostly Sunny • Feels like 24°",
+                    text = activeProfile.conditionSummary,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -227,21 +369,21 @@ fun DecoyWeatherScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(text = "H: 24°", style = MaterialTheme.typography.labelMedium, color = CalyxSecondary)
-                    Text(text = "L: 15°", style = MaterialTheme.typography.labelMedium, color = CalyxPrimary)
-                    Text(text = "AQI: 22 (Good)", style = MaterialTheme.typography.labelMedium, color = CalyxTertiary)
+                    Text(text = "H: ${activeProfile.high}", style = MaterialTheme.typography.labelMedium, color = CalyxSecondary)
+                    Text(text = "L: ${activeProfile.low}", style = MaterialTheme.typography.labelMedium, color = primaryColor)
+                    Text(text = "AQI: ${activeProfile.aqi}", style = MaterialTheme.typography.labelMedium, color = CalyxTertiary)
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Hourly Forecast Row
         Text(
-            text = "HOURLY FORECAST",
+            text = stringResource(R.string.decoy_hourly_forecast),
             style = MaterialTheme.typography.labelSmall,
-            color = CalyxPrimary,
+            color = primaryColor,
             letterSpacing = 1.5.sp,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
@@ -249,35 +391,22 @@ fun DecoyWeatherScreen(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            items(hourlyList) { item ->
+            items(activeProfile.hourly) { item ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = CalyxSurface),
-                    modifier = Modifier.width(72.dp)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    modifier = Modifier.width(74.dp)
                 ) {
                     Column(
                         modifier = Modifier.padding(vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            text = item.time,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text(text = item.time, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = item.time,
-                            tint = CalyxTertiary,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Icon(imageVector = item.icon, contentDescription = item.time, tint = CalyxTertiary, modifier = Modifier.size(22.dp))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = item.temp,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Text(text = item.temp, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
             }
@@ -285,22 +414,23 @@ fun DecoyWeatherScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // 7-Day Forecast Card
         Text(
-            text = "7-DAY EXTENDED FORECAST",
+            text = stringResource(R.string.decoy_5day_forecast),
             style = MaterialTheme.typography.labelSmall,
-            color = CalyxPrimary,
+            color = primaryColor,
             letterSpacing = 1.5.sp,
+            fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
         Card(
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                dailyList.forEach { daily ->
+                activeProfile.daily.forEach { daily ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -319,40 +449,41 @@ fun DecoyWeatherScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Environmental Metrics Grid
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Air, contentDescription = "Wind", tint = CalyxPrimary, modifier = Modifier.size(16.dp))
+                        Icon(imageVector = Icons.Default.Air, contentDescription = stringResource(R.string.decoy_wind), tint = primaryColor, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("WIND", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.decoy_wind).uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("14 km/h NW", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(activeProfile.wind, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Opacity, contentDescription = "Humidity", tint = CalyxSecondary, modifier = Modifier.size(16.dp))
+                        Icon(imageVector = Icons.Default.Opacity, contentDescription = stringResource(R.string.decoy_humidity), tint = CalyxSecondary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("HUMIDITY", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.decoy_humidity).uppercase(Locale.getDefault()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text("48% • Dew 11°", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    Text(activeProfile.humidity, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }

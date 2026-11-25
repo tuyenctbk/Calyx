@@ -43,3 +43,8 @@ val PhaseFollicularColor = Color(0xFF43A077) // Emerald / Energy Rise
 val PhaseOvulatoryColor = Color(0xFFD99B52) // Golden Amber / Peak Social
 val PhaseLutealColor = Color(0xFF527E64) // Deep Moss / Focus & Grounding
 
+// Usage Quota Pill Accent Colors (Blue = Healthy/Info, Amber = Soft Nudge/Conservation/Limit)
+val CalyxQuotaBlueDark = Color(0xFF60A5FA)
+val CalyxQuotaBlueLight = Color(0xFF1D6FA5)
+val CalyxQuotaAmberDark = Color(0xFFF59E0B)
+val CalyxQuotaAmberLight = Color(0xFFB45309)

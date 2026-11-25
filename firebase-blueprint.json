@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "DailyUsageQuota": {
+      "title": "DailyUsageQuota",
+      "description": "Per-user daily AI usage ledger tracking Standard, Eco Lite, and Local Fallback tier state.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID owning this quota ledger."
+        },
+        "dateIso": {
+          "type": "string",
+          "description": "Current UTC/local calendar date in YYYY-MM-DD format for automatic midnight rollover."
+        },
+        "diagnosticUsed": {
+          "type": "integer",
+          "description": "Count of symptom correlation diagnostic AI calls completed today."
+        },
+        "consultationUsed": {
+          "type": "integer",
+          "description": "Count of multi-turn Detective consultation AI calls completed today."
+        },
+        "insightUsed": {
+          "type": "integer",
+          "description": "Count of personalized hormonal phase insight AI calls completed today."
+        },
+        "bonusGraceCredits": {
+          "type": "integer",
+          "description": "One-time daily bonus grace credits claimed by the user."
+        },
+        "graceClaimed": {
+          "type": "boolean",
+          "description": "Whether the daily grace credit grant has already been claimed for dateIso."
+        },
+        "ecoLiteMode": {
+          "type": "boolean",
+          "description": "User preference for high-efficiency Eco Lite cloud model tier."
+        },
+        "fallbackCascadeCount": {
+          "type": "integer",
+          "description": "Count of automatic fallback cascades (Tier 1 -> Tier 2 or Tier 3) today."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when ledger document was created (written via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last ledger update (written via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dateIso",
+        "diagnosticUsed",
+        "consultationUsed",
+        "insightUsed",
+        "bonusGraceCredits",
+        "graceClaimed",
+        "ecoLiteMode",
+        "fallbackCascadeCount",
+        "createdAt"
+      ]
+    },
+    "VaultMetadata": {
+      "title": "VaultMetadata",
+      "description": "User-scoped sync summary metadata for Calyx cycle vault backups.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "totalLogs": { "type": "integer" },
+        "totalPeriods": { "type": "integer" },
+        "encryptionType": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "totalLogs", "totalPeriods", "encryptionType", "createdAt"]
+    },
+    "VaultCycleLog": {
+      "title": "VaultCycleLog",
+      "description": "Daily biometric and symptom log synced to the authenticated user's private vault.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "phase": { "type": "string" },
+        "flow": { "type": "string" },
+        "bbt": { "type": "number" },
+        "hrv": { "type": "integer" },
+        "sleepHours": { "type": "number" },
+        "sleepQuality": { "type": "integer" },
+        "mood": { "type": "string" },
+        "energyLevel": { "type": "integer" },
+        "painLevel": { "type": "integer" },
+        "symptoms": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "date",
+        "phase",
+        "flow",
+        "bbt",
+        "hrv",
+        "sleepHours",
+        "sleepQuality",
+        "mood",
+        "energyLevel",
+        "painLevel",
+        "symptoms",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "VaultCyclePeriod": {
+      "title": "VaultCyclePeriod",
+      "description": "Menstrual cycle period interval synced to the authenticated user's private vault.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "cycleLengthDays": { "type": "integer" },
+        "periodLengthDays": { "type": "integer" },
+        "anomalyFlag": { "type": "boolean" },
+        "anomalyReason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "startDate",
+        "endDate",
+        "cycleLengthDays",
+        "periodLengthDays",
+        "anomalyFlag",
+        "anomalyReason",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/usageQuota/{quotaId}": {
+      "schema": { "$ref": "#/entities/DailyUsageQuota" },
+      "description": "User-scoped daily AI quota ledger tracked reactively via Firestore snapshots."
+    },
+    "/users/{userId}/vaults/{vaultId}": {
+      "schema": { "$ref": "#/entities/VaultMetadata" },
+      "description": "User-scoped Calyx vault summary document."
+    },
+    "/users/{userId}/vaults/{vaultId}/cycleLogs/{logDate}": {
+      "schema": { "$ref": "#/entities/VaultCycleLog" },
+      "description": "Daily cycle logs stored in the authenticated user's vault."
+    },
+    "/users/{userId}/vaults/{vaultId}/cyclePeriods/{periodId}": {
+      "schema": { "$ref": "#/entities/VaultCyclePeriod" },
+      "description": "Cycle period intervals stored in the authenticated user's vault."
+    }
+  }
+}

@@ -1,44 +1,37 @@
 ﻿"Language Code","Language Name","Title (<= 30 chars)","Short Description (<= 80 chars)","Full Description (<= 4000 chars)"
-"en-US","English (United States)","Calyx: Cycle & Hormone Sync","Private cycle tracking, circadian rhythm sync, and biomarker insights.","Calyx is an offline-first, privacy-focused menstrual cycle and circadian rhythm companion designed to help you understand your body and optimize your daily energy.
+"en-US","English (United States)","Calyx: Cycle & Hormone Sync","Private cycle tracking, 30-day mood & energy trends, and biomarker insights.","Calyx is a privacy-first menstrual cycle and circadian rhythm companion designed to help you understand your body, track 30-day mood and energy trends, and align daily habits with your hormonal rhythm.
 
 CIRCADIAN & CYCLE SYNCHRONIZATION
-Track where you are across the four natural phases of your cycle:
+Track your position across the four natural phases of your cycle with an interactive Orbit Dial, Energy Wave canvas, and monthly Cycle Calendar:
 • Menstrual Phase: Rest, cellular renewal, and metabolic recovery
 • Follicular Phase: Rising estrogen, vitality, creativity, and stamina
-• Ovulatory Peak: Maximum energy, verbal communication, and confidence
+• Ovulatory Peak: Maximum energy, verbal fluency, and social connection
 • Luteal Phase: Progesterone focus, steady endurance, and mindful nutrition
 
-DAILY BIOMARKER LOGGING
-Record essential health signals in seconds:
-• Flow volume and cycle dates
-• Basal Body Temperature (BBT) and thermal shift tracking
-• Heart Rate Variability (HRV) and nervous system recovery
-• Sleep duration, rest quality, and energy fluctuations
-• Mood states, symptom patterns, and physical sensations
+DAILY SYMPTOM & BIOMARKER LOGGING
+Record essential health signals in seconds via quick check-ins or voice-to-symptom parsing:
+• 1–5 Mood Balance, Energy Vitality, and Sleep Quality sliders
+• Personal trigger tags and encrypted private notes
+• Flow volume, cycle dates, and next-period/fertile-window forecasts
+• Basal Body Temperature (BBT) and Heart Rate Variability (HRV)
 
-PERSONALIZED HORMONAL GUIDANCE
-Access tailored wellness protocols tailored to your current phase:
-• Athletic Training: Match cardio strain and strength workouts to hormonal shifts
-• Phase Nutrition: Nutrient-dense foods supporting metabolic balance
-• Sleep Optimization: Circadian habits to deepen restorative rest
-• Daily Vitality Tips: Evidence-informed lifestyle recommendations
+30-DAY MOOD & ENERGY TRENDS + SYMPTOM DETECTIVE
+• 30-Day Mood & Energy Rhythm Chart: Interactive dual-series trend visualizer with tap-to-inspect daily scores
+• Multi-Cycle Symptom Patterns & BBT Shift Charts: Correlate sleep quality, basal temperature spikes, and energy across cycles
+• Clinical Anomaly Monitor: Track cycle regularity and thermal shifts
 
-SYMPTOM DETECTIVE
-Identify cross-cycle trends and potential symptom triggers. Analyze multi-variable correlations between sleep deficiency, basal temperature spikes, and discomfort patterns to uncover actionable lifestyle changes.
+SMART HORMONAL GUIDANCE & AI TRANSPARENCY
+• Personalized phase protocols for athletic training, nutrition, and circadian sleep
+• Transparent 3-Tier AI Engine: Live non-blocking quota status pill, Eco Lite mode, always-free on-device local clinical analysis, and optional personal Gemini API key (BYOK) pass-through
 
 CLINICAL REPORT & DOCTOR EXPORT
-Prepare for your next OB-GYN, endocrinologist, or fertility specialist visit:
-• Generate comprehensive A4 medical-grade PDF summaries
-• Review biphasic temperature shifts and cycle regularity metrics
-• Complete physician summary transcripts ready for clinical review
+• Generate comprehensive A4 medical-grade PDF summaries with biphasic temperature analysis and physician-ready transcripts
 
-HAVEN SECURITY VAULT
-Your reproductive privacy is uncompromising:
-• Local-Only Storage: All health data remains strictly on your device
-• Zero Cloud Tracking: No central servers, data brokers, or advertising trackers
-• Biometric & PIN Protection: Secure your sensitive records with device security
-• Decoy Vault Protocol: An optional secondary PIN unlocks an authentic local weather dashboard for discrete privacy under duress
-• Instant Local Wipe: Erase all data permanently at any time
+HAVEN SECURITY VAULT & OPTIONAL CLOUD SYNC
+• Local-First Encrypted Storage: Zero advertising trackers or data brokers
+• Optional Encrypted Cloud Backup: Sign in with Google to sync encrypted vault records and AI quota preferences across devices
+• 24-Word AES-256-GCM Recovery Backup & Restore
+• Biometric & PIN Lock, Screen Privacy Shield, Instant Local Wipe, and Decoy Weather PIN duress protection
 
 WELLNESS DISCLAIMER
 Calyx is designed for personal health awareness, wellness tracking, and educational purposes. It is not intended as medical advice, diagnostic tool, treatment, or contraceptive method. Consult a qualified medical practitioner for healthcare decisions."
@@ -76,7 +69,7 @@ Calyx is designed for personal health awareness, wellness tracking, and educatio
 
 خزنة الأمان HAVEN
 حماية تامة لبياناتك الشخصية:
-• تخزين محلي بالكامل دون خوادم سحابية
+• تخزين محلي مشفّر مع مزامنة سحابية اختيارية مشفّرة دون أي متتبعات إعلانية
 • قفل بيومتري وبرمز PIN
 • وضع التمويه برمز PIN يعرض لوحة طقس لحمايتك في حالات الضغط
 • مسح فوري لكافة السجلات متى أردت
@@ -111,7 +104,7 @@ Calyx is designed for personal health awareness, wellness tracking, and educatio
 চিকিৎসক বা গাইনিকোলজিস্টের সাথে পরামর্শের জন্য প্রস্তুত করুন মেডিকেল-গ্রেড A4 পিডিএফ রিপোর্ট।
 
 হেভেন সিকিউরিটি ভল্ট
-• সম্পূর্ণ স্থানীয় ডিভাইসে ডেটা সংরক্ষণ (কোনো ক্লাউড সার্ভার নেই)
+• ডিভাইসে স্থানীয় এনক্রিপ্টেড সংরক্ষণ এবং ঐচ্ছিক এনক্রিপ্টেড ক্লাউড সিঙ্ক (বিজ্ঞাপন ট্র্যাকারমুক্ত)
 • বায়োমেট্রিক ও পিন সুরক্ষা
 • জরুরি পরিস্থিতিতে ডিকয় পিন দিয়ে আবহাওয়া ড্যাশবোর্ড খোলার সুবিধা
 • যেকোনো সময় এক ক্লিকে সমস্ত ডেটা স্থায়ীভাবে মুছে ফেলার সুবিধা
@@ -146,7 +139,7 @@ LÉKAŘSKÝ REPORT A EXPORT
 • Podklad pro vašeho gynekologa nebo endokrinologa
 
 BEZPEČNOSTNÍ TREZOR HAVEN
-• Úložiště pouze v zařízení: Žádné cloudové servery ani reklamní trackery
+• Lokální šifrované úložiště s volitelnou šifrovanou cloudovou zálohou bez reklamních trackerů
 • Biometrické ověření a PIN kód
 • Falešný PIN (Decoy): Otevře neutrální obrazovku s počasím pro ochranu soukromí
 • Okamžité smazání všech dat jedním dotykem
@@ -181,7 +174,7 @@ KLINISK RAPPORT OG PDF-EKSPORT
 • Viser temperaturkurver og cyklusregelmæssighed
 
 HAVEN SIKKERHEDSHVÆLV
-• Kun lokal lagring uden cloud-servere
+• Lokal krypteret lagring med valgfri krypteret skysynkronisering uden reklamesporing
 • Biometri og PIN-kode
 • Aflednings-PIN (Decoy): Viser en vejrmenu for diskret beskyttelse
 • Øjeblikkelig sletning af alle data
@@ -218,7 +211,7 @@ Bereiten Sie Arztbesuche strukturiert vor:
 • Grafische Basaltemperaturkurven und Zyklusregelmäßigkeit
 
 HAVEN SICHERHEITS-TRESOR
-• Lokale Speicherung ohne Cloud-Server
+• Lokale verschlüsselte Speicherung mit optionaler verschlüsselter Cloud-Sicherung ohne Werbe-Tracker
 • Schutz durch Biometrie und PIN
 • Tarn-PIN (Decoy Mode): Zeigt im Bedarfsfall eine Wetter-Übersicht an
 • Vollständige Datenlöschung mit einem Klick
@@ -248,7 +241,7 @@ Calyx dient dem persönlichen Wohlbefinden und der Zyklusbeobachtung. Es ersetzt
 Δημιουργήστε ιατρική αναφορά A4 PDF για τον γυναικολόγο ή τον ενδοκρινολόγο σας.
 
 ΑΣΦΑΛΕΙΑ HAVEN
-• Αποκλειστικά τοπική αποθήκευση στη συσκευή σας
+• Τοπική κρυπτογραφημένη αποθήκευση με προαιρετικό κρυπτογραφημένο συγχρονισμό cloud χωρίς ιχνηλάτες διαφημίσεων
 • Βιομετρικό κλείδωμα και PIN
 • Παραπλανητικό PIN (Decoy) για προστασία υπό πίεση
 • Άμεση και οριστική διαγραφή δεδομένων
@@ -288,7 +281,7 @@ Prepara tus consultas con el ginecólogo o especialista:
 
 BÓVEDA DE SEGURIDAD HAVEN
 Tu privacidad reproductiva es innegociable:
-• Almacenamiento local exclusivo: Sin servidores en la nube ni rastreadores
+• Almacenamiento local cifrado con copia de seguridad en la nube cifrada opcional y cero rastreadores publicitarios
 • Bloqueo biométrico y código PIN
 • Protocolo de PIN señuelo (Decoy): Muestra un panel de clima auténtico ante situaciones de coacción
 • Borrado local inmediato de todos los registros
@@ -318,7 +311,7 @@ LÄÄKÄRIRAPORTTI JA PDF-VIENTI
 Luo lääkärikäyntejä varten A4-kokoinen PDF-yhteenveto lämpökäyrillä.
 
 HAVEN-TURVAHOLVI
-• Vain paikallinen tallennus ilman pilvipalvelimia
+• Paikallinen salattu tallennus ja valinnainen salattu pilvisynkronointi ilman mainosseurantaa
 • Biometrinen lukitus ja PIN-koodi
 • Valekoodi (Decoy PIN): Avaa neutraalin säänäkymän suojataksesi tietojasi
 • Kaikkien tietojen nopea poisto
@@ -358,7 +351,7 @@ Préparez vos rendez-vous médicaux avec précision :
 
 COFFRE-FORT DE SÉCURITÉ HAVEN
 La confidentialité de vos données est absolue :
-• Stockage exclusivement local sur votre appareil
+• Stockage local chiffré avec synchronisation cloud chiffrée optionnelle et zéro traceur publicitaire
 • Protection par biométrie et code PIN
 • Code PIN leurre (Decoy) : Ouvre un écran météo discret en cas de contrainte
 • Effacement instantané et définitif de vos données
@@ -389,7 +382,7 @@ Calyx est destiné au bien-être et au suivi personnel. Il ne constitue pas un a
 הפקת דוח רפואי מסודר בפורמט A4 להצגה בפני רופא נשים.
 
 כספת האבטחה HAVEN
-• אחסון מקומי בלבד ללא שרתים חיצוניים
+• אחסון מקומי מוצפן עם גיבוי ענן מוצפן אופציונלי וללא מעקב פרסומי
 • נעילה ביומטרית וקוד PIN
 • קוד הסוואה (Decoy PIN): פותח תחזית מזג אוויר להגנה
 • מחיקה מלאה של המידע בכל עת
@@ -422,7 +415,7 @@ Calyx נועדה למעקב אישי ומודעות בריאותית בלבד. �
 स्त्री रोग विशेषज्ञ से परामर्श हेतु A4 साइज में विस्तृत पीडीएफ रिपोर्ट बनाएं।
 
 सुरक्षा वॉल्ट HAVEN
-• डेटा केवल आपके डिवाइस में सुरक्षित (कोई क्लाउड सर्वर नहीं)
+• डिवाइस पर एन्क्रिप्टेड स्थानीय संग्रहण और वैकल्पिक एन्क्रिप्टेड क्लाउड बैकअप (विज्ञापन ट्रैकर्स से मुक्त)
 • बायोमेट्रिक और पिन सुरक्षा
 • डिकॉय पिन: दबाव की स्थिति में मौसम का दृश्य दिखाता है
 • किसी भी समय सारा डेटा स्थायी रूप से मिटाने की सुविधा
@@ -452,7 +445,7 @@ ORVOSI JELENTÉS ÉS PDF EXPORTÁLÁS
 A4 formátumú összefoglaló orvosi konzultációkhoz és nőgyógyászati vizsgálatokhoz.
 
 HAVEN BIZTONSÁGI SZÉF
-• Kizárólag helyi adattárolás felhőkiszervezés nélkül
+• Helyi titkosított tárolás opcionális titkosított felhőszinkronizálással, hirdetéskövetők nélkül
 • Biometrikus és PIN-kódos védelem
 • Álcázó PIN (Decoy): Semleges időjárási felületet jelenít meg
 • Azonnali adattörlés egyetlen érintéssel
@@ -485,7 +478,7 @@ LAPORAN KLINIS & EKSPOR PDF
 Buat laporan medis A4 yang rapi untuk konsultasi dengan dokter kandungan.
 
 BRANKAS KEAMANAN HAVEN
-• Penyimpanan lokal di perangkat tanpa server cloud
+• Penyimpanan lokal terenkripsi dengan sinkronisasi cloud terenkripsi opsional tanpa pelacak iklan
 • Kunci biometrik dan PIN keamanan
 • PIN Samaran (Decoy): Membuka tampilan cuaca untuk melindungi privasi Anda
 • Hapus seluruh data seketika kapan saja
@@ -523,7 +516,7 @@ Prepara le visite con il tuo ginecologo:
 
 CASSAFORTE HAVEN
 La tua privacy è fondamentale:
-• Salvataggio esclusivamente locale: Nessun server cloud né tracciatori
+• Archiviazione locale crittografata con sincronizzazione cloud crittografata opzionale e zero tracker pubblicitari
 • Autenticazione biometrica e codice PIN
 • PIN Civetta (Decoy): Mostra una schermata meteo in situazioni di emergenza
 • Cancellazione immediata e permanente di tutti i dati
@@ -558,7 +551,7 @@ Calyx è inteso per la consapevolezza personale e il benessere. Non costituisce 
 婦人科や専門医の診察に役立つA4サイズの医療サマリーPDFを作成できます。
 
 安全なHAVENセキュリティ保管庫
-• 完全ローカル保存：クラウドサーバーへの送信や追跡は一切行いません
+• 端末内の暗号化ローカル保存に加え、任意で暗号化クラウド同期に対応（広告トラッカーなし）
 • 生体認証とPINコードによるロック
 • おとりPIN機能（Decoy Mode）：緊急時に通常のお天気画面を表示してプライバシーを守ります
 • いつでも端末内のデータを完全消去可能
@@ -592,7 +585,7 @@ Calyxは個人の健康管理および意識向上を目的としています。
 산부인과 또는 전문의 상담을 위한 깔끔한 A4 의무기록 형식의 PDF 리포트를 생성할 수 있습니다.
 
 안전한 HAVEN 보안 보관함
-• 완벽한 로컬 저장: 외부 클라우드 저장이나 광고 추적기 차단
+• 기기 내 암호화 로컬 저장 및 선택적 암호화 클라우드 동기화 지원 (광고 추적기 없음)
 • 생체 인증 및 PIN 번호 잠금
 • 위장 PIN 기능: 긴급 시 날씨 화면을 띄워 개인 정보를 보호
 • 언제든지 모든 데이터를 영구적으로 삭제 가능
@@ -623,7 +616,7 @@ LAPORAN KLINIKAL & EKSPORT PDF
 Sediakan laporan perubatan A4 yang kemas untuk rujukan doktor anda.
 
 PETI KESELAMATAN HAVEN
-• Data disimpan pada peranti anda sahaja tanpa pelayan awan
+• Storan setempat disulitkan dengan penyegerakan awan disulitkan pilihan tanpa penjejak iklan
 • Kunci biometrik dan kod PIN
 • PIN Umpan (Decoy): Membuka skrin cuaca bagi melindungi privasi anda
 • Padam semua rekod dengan serta-merta
@@ -653,7 +646,7 @@ KLINISK RAPPORT OG PDF-EKSPORT
 Lag en ryddig A4 PDF-rapport til legen eller gynekologen din.
 
 HAVEN SIKKERHETSHVELV
-• Kun lokal lagring uten skyservere eller sporere
+• Lokal kryptert lagring med valgfri kryptert skysynkronisering uten annonsesporere
 • Biometrisk lås og PIN-kode
 • Avlednings-PIN (Decoy): Viser værmeny for diskresjon
 • Umiddelbar sletting av alle data
@@ -683,7 +676,7 @@ KLINISCH RAPPORT EN PDF-EXPORT
 Genereer een overzichtelijk medisch rapport op A4-formaat voor je arts of gynaecoloog.
 
 HAVEN VEILIGHEIDSKLUIS
-• Alleen lokale opslag zonder cloudservers
+• Lokale versleutelde opslag met optionele versleutelde cloudsynchronisatie zonder advertentietrackers
 • Biometrische beveiliging en pincode
 • Lokvogel-PIN (Decoy Mode): Toont een weeroverzicht om je privacy te beschermen
 • Directe en permanente verwijdering van alle gegevens
@@ -713,7 +706,7 @@ RAPORT DLA LEKARZA I EKSPORT PDF
 Przygotuj uporządkowane podsumowanie A4 PDF na wizytę u ginekologa lub endokrynologa.
 
 SEJF BEZPIECZEŃSTWA HAVEN
-• Wyłącznie lokalny zapis na urządzeniu – brak serwerów w chmurze
+• Szyfrowany zapis lokalny z opcjonalną szyfrowaną synchronizacją w chmurze bez trackerów reklamowych
 • Blokada biometryczna oraz kod PIN
 • PIN kamuflażowy (Decoy): Wyświetla neutralny ekran pogody dla ochrony prywatności
 • Natychmiastowe usunięcie wszystkich danych jednym dotknięciem
@@ -747,7 +740,7 @@ RELATÓRIO CLÍNICO E EXPORTAÇÃO EM PDF
 Gere resumos médicos completos em formato A4 para consultas com ginecologistas.
 
 COFRE DE SEGURANÇA HAVEN
-• Armazenamento 100% local no aparelho sem servidores em nuvem
+• Armazenamento local criptografado com sincronização opcional em nuvem criptografada e zero rastreadores de anúncios
 • Proteção biométrica e senha PIN
 • PIN de Disfarce (Decoy): Exibe uma tela de clima autêntica em momentos de pressão
 • Exclusão imediata e permanente de todos os registros
@@ -777,7 +770,7 @@ RAPORT CLINIC ȘI EXPORT PDF
 Generați un raport medical A4 detaliat pentru vizita la medicul ginecolog.
 
 SEIF DE SECURITATE HAVEN
-• Stocare exclusiv locală pe telefonul dumneavoastră
+• Stocare locală criptată cu sincronizare opțională în cloud criptată și fără trackere publicitare
 • Protecție biometrică și cod PIN
 • PIN momeală (Decoy): Deschide un ecran meteo neutru
 • Ștergere completă și imediată a datelor
@@ -810,7 +803,7 @@ Calyx este destinat bunăstării personale și nu constituie sfat medical sau me
 Подготовьте наглядный отчет в формате А4 для гинеколога или эндокринолога.
 
 СЕЙФ БЕЗОПАСНОСТИ HAVEN
-• Хранение только на устройстве без облачных серверов
+• Локальное шифрованное хранение и опциональная шифрованная облачная синхронизация без рекламных трекеров
 • Защита биометрией и PIN-кодом
 • Ложный PIN-код (Decoy): В экстренной ситуации открывает экран погоды
 • Моментальное и безвозвратное удаление всех записей
@@ -840,7 +833,7 @@ LÄKARRAPPORT OCH PDF-EXPORT
 Skapa en sammanställning i A4 PDF-format inför läkar- eller gynekologbesök.
 
 HAVEN SÄKERHETSHVALV
-• Endast lokal lagring på din enhet
+• Lokal krypterad lagring med valfri krypterad molnsynkronisering utan annonsspårare
 • Biometriskt lås och PIN-kod
 • Falsk PIN (Decoy Mode): Visar ett vädergränssnitt för att skydda dina uppgifter
 • Omedelbar radering av alla data
@@ -870,7 +863,7 @@ Calyx är avsedd för personlig hälsa och livsstil. Den ersätter inte medicins
 สร้างเอกสารสรุปทางการแพทย์ขนาด A4 เพื่อปรึกษาแพทย์เฉพาะทาง
 
 ระบบความปลอดภัย HAVEN
-• จัดเก็บข้อมูลในเครื่องเท่านั้น ปราศจากคลาวด์
+• จัดเก็บข้อมูลเข้ารหัสในเครื่องพร้อมตัวเลือกซิงค์คลาวด์แบบเข้ารหัส ปลอดตัวติดตามโฆษณา
 • ล็อกด้วยข้อมูลไบโอเมตริกและรหัส PIN
 • รหัส PIN สำรอง (Decoy): เปิดหน้าสภาพอากาศเพื่อความปลอดภัย
 • ลบข้อมูลทั้งหมดได้อย่างรวดเร็ว
@@ -900,7 +893,7 @@ KLİNİK RAPOR VE PDF DIŞA AKTARMA
 Jinekoloğunuzla görüşmeleriniz için A4 formatında tıbbi özet PDF raporları hazırlayın.
 
 HAVEN GÜVENLİK KASASI
-• Sadece cihazda yerel depolama; bulut sunucuları veya reklam takipçileri yoktur
+• Cihazda şifreli yerel depolama, isteğe bağlı şifreli bulut eşitleme ve sıfır reklam takipçisi
 • Biyometrik kilit ve PIN koruması
 • Sahte PIN Protokolü (Decoy): Baskı anında hava durumu ekranı gösterir
 • Tek dokunuşla tüm verileri kalıcı olarak silme imkanı
@@ -930,7 +923,7 @@ Calyx yalnızca kişisel sağlık farkındalığı içindir. Tıbbi tavsiye, te�
 Підготуйте зручний звіт формату А4 для прийому у гінеколога.
 
 СЕЙФ БЕЗПЕКИ HAVEN
-• Зберігання виключно на вашому пристрої без хмарних серверів
+• Локальне шифроване зберігання та опційна шифрована хмарна синхронізація без рекламних трекерів
 • Біометричний захист та PIN-код
 • Маскувальний PIN (Decoy): Показує екран погоди у разі потреби
 • Миттєве видалення всіх даних
@@ -960,7 +953,7 @@ BÁO CÁO Y KHOA VÀ XUẤT FILE PDF
 Tạo bản tóm tắt y tế định dạng A4 chuẩn mực cho các lần thăm khám bác sĩ phụ khoa.
 
 KÉT AN TOÀN HAVEN
-• Dữ liệu lưu trữ cục bộ trên máy, hoàn toàn không qua máy chủ đám mây
+• Lưu trữ mã hóa cục bộ trên máy kèm đồng bộ đám mây mã hóa tùy chọn, không trình theo dõi quảng cáo
 • Bảo mật bằng sinh trắc học và mã PIN
 • Mã PIN ngụy trang (Decoy): Mở giao diện thời tiết để bảo vệ quyền riêng tư
 • Xóa sạch toàn bộ dữ liệu tức thì bất cứ lúc nào
@@ -996,7 +989,7 @@ Calyx được thiết kế cho mục đích theo dõi sức khỏe và lối s�
 为妇科或内分泌医生问诊生成规范的 A4 医疗摘要 PDF。
 
 HAVEN 隐私保险库
-• 纯本地存储：绝无云端服务器、无数据中介、无广告追踪
+• 本地优先加密存储，支持可选加密云端同步，绝无广告追踪器与数据中介
 • 生物识别与 PIN 密码锁
 • 伪装 PIN（Decoy Mode）：紧急情况下解锁标准天气界面以保护隐私
 • 一键永久擦除所有本地数据
@@ -1031,7 +1024,7 @@ Calyx 仅用于个人健康认知与生活方式记录，不构成医疗诊断�
 為婦科或內分泌專科門診產出清晰的 A4 醫療級摘要 PDF。
 
 HAVEN 安全保險庫
-• 僅限本機儲存：絕無雲端伺服器與廣告追蹤器
+• 本機優先加密儲存，支援選用加密雲端同步，絕無廣告追蹤器與資料仲介
 • 生物辨識與 PIN 密碼保護
 • 偽裝 PIN（Decoy）：緊急狀態下顯示天氣介面保護隱私
 • 一鍵隨時永久清除所有資料

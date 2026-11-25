@@ -1,8 +1,7 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,14 +18,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.Mood
-import androidx.compose.material.icons.filled.SentimentSatisfied
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -58,12 +56,10 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePhase
-import com.example.ui.theme.CalyxPrimary
 import com.example.ui.theme.CalyxRose
 import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.ui.theme.CalyxTertiary
+import com.example.util.CycleCalculator
 import com.example.util.HapticUtil
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -79,15 +75,19 @@ fun DailyCheckInWidget(
 ) {
     val context = LocalContext.current
     val todayDate = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val primaryColor = MaterialTheme.colorScheme.primary
 
     var selectedMood by remember(todayLog) {
-        mutableStateOf(todayLog?.mood ?: "Calm & Grounded")
+        mutableStateOf(todayLog?.mood?.ifBlank { "Calm & Grounded" } ?: "Calm & Grounded")
     }
     var energyLevel by remember(todayLog) {
-        mutableFloatStateOf((todayLog?.energyLevel ?: 8).toFloat())
+        mutableFloatStateOf((todayLog?.energyLevel ?: 7).toFloat())
     }
     var painLevel by remember(todayLog) {
-        mutableFloatStateOf((todayLog?.painLevel ?: 1).toFloat())
+        mutableFloatStateOf((todayLog?.painLevel ?: 0).toFloat())
+    }
+    var sleepQuality by remember(todayLog) {
+        mutableIntStateOf(if (todayLog != null && todayLog.sleepQuality in 1..5) todayLog.sleepQuality else 4)
     }
 
     val primarySymptoms = remember {
@@ -109,13 +109,14 @@ fun DailyCheckInWidget(
         "Radiant" to "✨ Radiant",
         "Calm & Grounded" to "🌿 Calm",
         "Sensitive" to "🌸 Sensitive",
-        "Fatigued" to "😴 Fatigued",
-        "Anxious" to "⚡ Anxious"
+        "Fatigued" to "😴 Tired",
+        "Anxious" to "⚡ Tense"
     )
 
     Card(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
             .testTag("daily_check_in_widget")
@@ -154,7 +155,7 @@ fun DailyCheckInWidget(
 
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (todayLog != null) CalyxSecondary.copy(alpha = 0.15f) else CalyxTertiary.copy(alpha = 0.15f)
+                    color = if (todayLog != null) CalyxSecondary.copy(alpha = 0.16f) else CalyxTertiary.copy(alpha = 0.16f)
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -180,17 +181,17 @@ fun DailyCheckInWidget(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // 1. Mood Selection Chips (Visual 1-tap)
+            // 1. Mood Selection Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 moodOptions.forEach { (key, label) ->
-                    val isSelected = selectedMood == key
+                    val isSelected = selectedMood.equals(key, ignoreCase = true) || selectedMood.contains(key, ignoreCase = true)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) CalyxSecondary.copy(alpha = 0.25f) else CalyxSurfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
+                        color = if (isSelected) CalyxSecondary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
                             1.dp,
                             if (isSelected) CalyxSecondary else Color.Transparent
                         ),
@@ -199,6 +200,7 @@ fun DailyCheckInWidget(
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
                                 selectedMood = key
+                                isSavedRecently = false
                             }
                     ) {
                         Box(
@@ -210,7 +212,8 @@ fun DailyCheckInWidget(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) CalyxSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) CalyxSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
                             )
                         }
                     }
@@ -222,12 +225,12 @@ fun DailyCheckInWidget(
             // 2. Dual Visual Meters: Energy & Pain
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Energy Slider Sub-card
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = CalyxSurfaceVariant.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -237,18 +240,21 @@ fun DailyCheckInWidget(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Bolt, contentDescription = null, tint = CalyxPrimary, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Default.Bolt, contentDescription = null, tint = primaryColor, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("ENERGY", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = CalyxPrimary)
+                                Text("ENERGY", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = primaryColor)
                             }
-                            Text("${energyLevel.toInt()}/10", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = CalyxPrimary)
+                            Text("${energyLevel.toInt()}/10", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = primaryColor)
                         }
                         Slider(
                             value = energyLevel,
-                            onValueChange = { energyLevel = it },
+                            onValueChange = {
+                                energyLevel = it
+                                isSavedRecently = false
+                            },
                             valueRange = 1f..10f,
                             steps = 8,
-                            colors = SliderDefaults.colors(thumbColor = CalyxPrimary, activeTrackColor = CalyxPrimary),
+                            colors = SliderDefaults.colors(thumbColor = primaryColor, activeTrackColor = primaryColor),
                             modifier = Modifier.height(28.dp)
                         )
                     }
@@ -257,7 +263,7 @@ fun DailyCheckInWidget(
                 // Pain Slider Sub-card
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = CalyxSurfaceVariant.copy(alpha = 0.6f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
@@ -280,12 +286,15 @@ fun DailyCheckInWidget(
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (painLevel.toInt() > 3) CalyxRose else CalyxPrimary
+                                color = if (painLevel.toInt() > 3) CalyxRose else primaryColor
                             )
                         }
                         Slider(
                             value = painLevel,
-                            onValueChange = { painLevel = it },
+                            onValueChange = {
+                                painLevel = it
+                                isSavedRecently = false
+                            },
                             valueRange = 0f..10f,
                             steps = 9,
                             colors = SliderDefaults.colors(thumbColor = CalyxRose, activeTrackColor = CalyxRose),
@@ -297,7 +306,79 @@ fun DailyCheckInWidget(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // 3. Compact Symptoms FlowRow & Expandable Secondary Chips
+            // 3. Sleep Quality 1-5 Selector
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Bedtime, contentDescription = null, tint = CalyxTertiary, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.sleep_quality_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = CalyxTertiary
+                            )
+                        }
+                        Text(
+                            text = "${CycleCalculator.sleepQualityLabel(sleepQuality)} ($sleepQuality/5)",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = CalyxTertiary
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        (1..5).forEach { rating ->
+                            val isSelected = sleepQuality == rating
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) CalyxTertiary.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surface,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) CalyxTertiary else Color.Transparent
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable {
+                                        HapticUtil.performHeartbeat(context)
+                                        sleepQuality = rating
+                                        isSavedRecently = false
+                                    }
+                                    .testTag("sleep_quality_btn_$rating")
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "$rating",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (isSelected) CalyxTertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // 4. Compact Symptoms FlowRow & Expandable Secondary Chips
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -309,31 +390,31 @@ fun DailyCheckInWidget(
                     val isSelected = selectedSymptoms.contains(symptom)
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) CalyxPrimary.copy(alpha = 0.22f) else CalyxSurfaceVariant,
-                        border = androidx.compose.foundation.BorderStroke(
+                        color = if (isSelected) primaryColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
                             1.dp,
-                            if (isSelected) CalyxPrimary else Color.Transparent
+                            if (isSelected) primaryColor else Color.Transparent
                         ),
                         modifier = Modifier
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
                                 if (isSelected) selectedSymptoms.remove(symptom) else selectedSymptoms.add(symptom)
+                                isSavedRecently = false
                             }
                     ) {
                         Text(
                             text = symptom,
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 11.sp,
-                            color = if (isSelected) CalyxPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
                         )
                     }
                 }
 
-                // Collapsible Toggle Chip
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = CalyxSurfaceVariant.copy(alpha = 0.4f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     modifier = Modifier.clickable {
                         HapticUtil.performHeartbeat(context)
                         showMoreSymptoms = !showMoreSymptoms
@@ -364,18 +445,19 @@ fun DailyCheckInWidget(
                         mood = selectedMood,
                         energyLevel = energyLevel.toInt(),
                         painLevel = painLevel.toInt(),
+                        sleepQuality = sleepQuality,
                         symptoms = selectedSymptoms.joinToString(", ")
                     )
                     onSaveCheckIn(updated)
                     isSavedRecently = true
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isSavedRecently) CalyxSecondary else CalyxPrimary
+                    containerColor = if (isSavedRecently) CalyxSecondary else primaryColor
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(38.dp)
+                    .height(44.dp)
                     .testTag("save_daily_checkin_button")
             ) {
                 Icon(

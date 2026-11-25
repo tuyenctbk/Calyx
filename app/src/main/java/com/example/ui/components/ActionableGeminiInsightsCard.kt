@@ -89,7 +89,7 @@ fun ActionableGeminiInsightsCard(
 
     Card(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = modifier
             .fillMaxWidth()
             .testTag("gemini_actionable_insights_card")
@@ -170,7 +170,7 @@ fun ActionableGeminiInsightsCard(
 
                         Surface(
                             shape = CircleShape,
-                            color = CalyxSurfaceVariant,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                             modifier = Modifier.clickable {
                                 HapticUtil.performHeartbeat(context)
                                 onRefresh()
@@ -286,7 +286,7 @@ fun ActionableGeminiInsightsCard(
     if (showFullScienceSheet && insight != null) {
         ModalBottomSheet(
             onDismissRequest = { showFullScienceSheet = false },
-            containerColor = CalyxSurface
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -402,7 +402,7 @@ fun ActionableGeminiInsightsCard(
                 selectedPillDetail = null
                 selectedPillTitle = null
             },
-            containerColor = CalyxSurface
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -449,7 +449,7 @@ private fun ActionPillCard(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = CalyxSurfaceVariant.copy(alpha = 0.7f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable { onOpenHint() }

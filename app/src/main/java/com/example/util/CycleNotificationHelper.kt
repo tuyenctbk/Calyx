@@ -100,4 +100,48 @@ object CycleNotificationHelper {
             false
         }
     }
+
+    fun sendPrePeriodForecastNotification(
+        context: Context,
+        expectedDateFormatted: String
+    ): Boolean {
+        createNotificationChannel(context)
+
+        val title = "Calyx Cycle Forecast: Period Expected Soon"
+        val content = "Your next menstrual window is estimated around $expectedDateFormatted. Consider prioritizing iron-rich meals, magnesium, and restorative sleep."
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent: PendingIntent = PendingIntent.getActivity(
+            context,
+            1,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+
+        return try {
+            val notificationManager = NotificationManagerCompat.from(context)
+            if (notificationManager.areNotificationsEnabled()) {
+                notificationManager.notify(NOTIFICATION_ID + 1, builder.build())
+                true
+            } else {
+                false
+            }
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            false
+        }
+    }
 }
+

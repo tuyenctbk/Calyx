@@ -3,12 +3,15 @@ package com.example.ui.components
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +30,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,56 +41,56 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.entities.CyclePhase
-import com.example.ui.theme.CalyxPrimary
-import com.example.ui.theme.CalyxRose
-import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
-import com.example.ui.theme.CalyxTertiary
 import com.example.ui.theme.PhaseFollicularColor
 import com.example.ui.theme.PhaseLutealColor
 import com.example.ui.theme.PhaseMenstrualColor
 import com.example.ui.theme.PhaseOvulatoryColor
+import com.example.util.CycleCalculator
 import com.example.util.HapticUtil
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * Circular progress visualization mapping the 28-day menstrual cycle to hormonal phases.
- * Visually emphasizes the continuous transitions between Menstrual, Follicular, Ovulatory, and Luteal phases.
+ * Circular progress visualization mapping a user's personalized menstrual cycle length
+ * to proportional hormonal phases with animated orbital selection.
  */
 @Composable
 fun PhaseCircularProgressDial(
     currentDayOfCycle: Int,
     totalCycleDays: Int = 28,
+    periodDays: Int = 5,
     onDaySelect: ((Int) -> Unit)? = null,
     onInfoClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val normalizedDay = currentDayOfCycle.coerceIn(1, totalCycleDays)
+    val clampedTotal = totalCycleDays.coerceIn(21, 40)
+    val clampedPeriod = periodDays.coerceIn(2, 9)
+    val normalizedDay = currentDayOfCycle.coerceIn(1, clampedTotal)
 
-    val currentPhase = when (normalizedDay) {
-        in 1..5 -> CyclePhase.MENSTRUAL
-        in 6..12 -> CyclePhase.FOLLICULAR
-        in 13..16 -> CyclePhase.OVULATORY
-        else -> CyclePhase.LUTEAL
-    }
+    val currentPhase = CycleCalculator.phaseForDay(normalizedDay, clampedTotal, clampedPeriod)
+
+    // Compute dynamic proportional phase boundaries matching CycleCalculator
+    val ovulationDay = (clampedTotal - 14).coerceAtLeast(clampedPeriod + 3)
+    val ovulatoryStart = (ovulationDay - 1).coerceAtLeast(clampedPeriod + 1)
+    val ovulatoryEnd = (ovulationDay + 2).coerceAtMost(clampedTotal - 6)
+
+    val menstrualCount = clampedPeriod.toFloat()
+    val follicularCount = (ovulatoryStart - 1 - clampedPeriod).coerceAtLeast(1).toFloat()
+    val ovulatoryCount = (ovulatoryEnd - ovulatoryStart + 1).coerceAtLeast(1).toFloat()
+    val lutealCount = (clampedTotal - ovulatoryEnd).coerceAtLeast(1).toFloat()
 
     val activeColor = when (currentPhase) {
         CyclePhase.MENSTRUAL -> PhaseMenstrualColor
@@ -95,7 +99,16 @@ fun PhaseCircularProgressDial(
         CyclePhase.LUTEAL -> PhaseLutealColor
     }
 
-    // Gentle pulsing animation for the transition indicator
+    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    val markerDotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+    val pointerCoreColor = MaterialTheme.colorScheme.surface
+
+    val animatedDayPosition by animateFloatAsState(
+        targetValue = normalizedDay.toFloat(),
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        label = "dial_day_position"
+    )
+
     val infiniteTransition = rememberInfiniteTransition(label = "pulse_marker")
     val pulseAlpha by infiniteTransition.animateFloat(
         initialValue = 0.4f,
@@ -109,7 +122,8 @@ fun PhaseCircularProgressDial(
 
     Card(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
             .testTag("circular_phase_dial_card")
@@ -129,7 +143,7 @@ fun PhaseCircularProgressDial(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
                             .background(activeColor.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center
@@ -138,7 +152,7 @@ fun PhaseCircularProgressDial(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
                             tint = activeColor,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -146,12 +160,12 @@ fun PhaseCircularProgressDial(
                         Text(
                             text = "HORMONAL ORBIT DIAL",
                             style = MaterialTheme.typography.labelSmall,
-                            color = CalyxPrimary,
+                            color = MaterialTheme.colorScheme.primary,
                             letterSpacing = 1.2.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${currentPhase.name.lowercase().replaceFirstChar { it.uppercase() }} Transition Phase",
+                            text = "${currentPhase.displayName} • $clampedTotal-Day Cycle",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -160,54 +174,58 @@ fun PhaseCircularProgressDial(
                 }
 
                 if (onInfoClick != null) {
-                    Surface(
-                        shape = CircleShape,
-                        color = CalyxSurfaceVariant,
-                        modifier = Modifier.clickable {
+                    IconButton(
+                        onClick = {
                             HapticUtil.performHeartbeat(context)
                             onInfoClick()
                         }
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Info,
-                            contentDescription = "Phase Guide",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Box(
                             modifier = Modifier
-                                .padding(6.dp)
-                                .size(16.dp)
-                        )
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = "Phase Guide",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Main Circular Canvas Dial
             Box(
                 modifier = Modifier
-                    .size(210.dp)
+                    .size(214.dp)
                     .padding(8.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(
                     modifier = Modifier
-                        .size(190.dp)
-                        .pointerInput(totalCycleDays) {
+                        .size(194.dp)
+                        .pointerInput(clampedTotal) {
                             detectTapGestures { offset ->
                                 val center = Offset(size.width / 2f, size.height / 2f)
                                 val dx = offset.x - center.x
                                 val dy = offset.y - center.y
                                 val dist = sqrt(dx * dx + dy * dy)
-                                if (dist in 40.dp.toPx()..110.dp.toPx()) {
+                                if (dist in 40.dp.toPx()..115.dp.toPx()) {
                                     var angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
                                     angle = (angle + 90f + 360f) % 360f
-                                    val day = ((angle / 360f) * totalCycleDays).toInt() + 1
+                                    val day = ((angle / 360f) * clampedTotal).toInt() + 1
                                     HapticUtil.performHeartbeat(context)
-                                    onDaySelect?.invoke(day.coerceIn(1, totalCycleDays))
+                                    onDaySelect?.invoke(day.coerceIn(1, clampedTotal))
                                 }
                             }
                         }
-                        .pointerInput(totalCycleDays) {
+                        .pointerInput(clampedTotal) {
                             detectDragGestures { change, _ ->
                                 change.consume()
                                 val center = Offset(size.width / 2f, size.height / 2f)
@@ -217,8 +235,8 @@ fun PhaseCircularProgressDial(
                                 if (dist in 35.dp.toPx()..120.dp.toPx()) {
                                     var angle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
                                     angle = (angle + 90f + 360f) % 360f
-                                    val day = ((angle / 360f) * totalCycleDays).toInt() + 1
-                                    onDaySelect?.invoke(day.coerceIn(1, totalCycleDays))
+                                    val day = ((angle / 360f) * clampedTotal).toInt() + 1
+                                    onDaySelect?.invoke(day.coerceIn(1, clampedTotal))
                                 }
                             }
                         }
@@ -230,22 +248,17 @@ fun PhaseCircularProgressDial(
                     val radius = diameter / 2
                     val center = Offset(size.width / 2, size.height / 2)
 
-                    // Phase definitions with angle ranges (Total 360 degrees starting at top: -90°)
-                    // Menstrual: Days 1-5 (~64.3°)
-                    // Follicular: Days 6-12 (~90.0°)
-                    // Ovulatory: Days 13-16 (~51.4°)
-                    // Luteal: Days 17-28 (~154.3°)
                     val startAngle = -90f
-                    val anglePerDay = 360f / totalCycleDays
+                    val anglePerDay = 360f / clampedTotal
 
-                    val mAngle = 5f * anglePerDay
-                    val fAngle = 7f * anglePerDay
-                    val oAngle = 4f * anglePerDay
-                    val lAngle = 12f * anglePerDay
+                    val mAngle = menstrualCount * anglePerDay
+                    val fAngle = follicularCount * anglePerDay
+                    val oAngle = ovulatoryCount * anglePerDay
+                    val lAngle = lutealCount * anglePerDay
 
                     // 1. Background full track
                     drawArc(
-                        color = Color.White.copy(alpha = 0.05f),
+                        color = trackColor,
                         startAngle = 0f,
                         sweepAngle = 360f,
                         useCenter = false,
@@ -254,80 +267,84 @@ fun PhaseCircularProgressDial(
                         style = Stroke(width = strokeWidth)
                     )
 
-                    // 2. Segmented Phase Arcs
-                    // Menstrual Arc
+                    // 2. Segmented Proportional Phase Arcs
                     drawArc(
-                        color = PhaseMenstrualColor.copy(alpha = if (currentPhase == CyclePhase.MENSTRUAL) 1f else 0.45f),
+                        color = PhaseMenstrualColor.copy(alpha = if (currentPhase == CyclePhase.MENSTRUAL) 1f else 0.42f),
                         startAngle = startAngle,
-                        sweepAngle = mAngle - 3f,
+                        sweepAngle = (mAngle - 3f).coerceAtLeast(2f),
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
                         style = Stroke(width = if (currentPhase == CyclePhase.MENSTRUAL) strokeWidth * 1.15f else strokeWidth, cap = StrokeCap.Round)
                     )
 
-                    // Follicular Arc
                     drawArc(
-                        color = PhaseFollicularColor.copy(alpha = if (currentPhase == CyclePhase.FOLLICULAR) 1f else 0.45f),
+                        color = PhaseFollicularColor.copy(alpha = if (currentPhase == CyclePhase.FOLLICULAR) 1f else 0.42f),
                         startAngle = startAngle + mAngle,
-                        sweepAngle = fAngle - 3f,
+                        sweepAngle = (fAngle - 3f).coerceAtLeast(2f),
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
                         style = Stroke(width = if (currentPhase == CyclePhase.FOLLICULAR) strokeWidth * 1.15f else strokeWidth, cap = StrokeCap.Round)
                     )
 
-                    // Ovulatory Arc
                     drawArc(
-                        color = PhaseOvulatoryColor.copy(alpha = if (currentPhase == CyclePhase.OVULATORY) 1f else 0.45f),
+                        color = PhaseOvulatoryColor.copy(alpha = if (currentPhase == CyclePhase.OVULATORY) 1f else 0.42f),
                         startAngle = startAngle + mAngle + fAngle,
-                        sweepAngle = oAngle - 3f,
+                        sweepAngle = (oAngle - 3f).coerceAtLeast(2f),
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
                         style = Stroke(width = if (currentPhase == CyclePhase.OVULATORY) strokeWidth * 1.15f else strokeWidth, cap = StrokeCap.Round)
                     )
 
-                    // Luteal Arc
                     drawArc(
-                        color = PhaseLutealColor.copy(alpha = if (currentPhase == CyclePhase.LUTEAL) 1f else 0.45f),
+                        color = PhaseLutealColor.copy(alpha = if (currentPhase == CyclePhase.LUTEAL) 1f else 0.42f),
                         startAngle = startAngle + mAngle + fAngle + oAngle,
-                        sweepAngle = lAngle - 3f,
+                        sweepAngle = (lAngle - 3f).coerceAtLeast(2f),
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
                         style = Stroke(width = if (currentPhase == CyclePhase.LUTEAL) strokeWidth * 1.15f else strokeWidth, cap = StrokeCap.Round)
                     )
 
-                    // 3. Transition Markers (Subtle glowing boundary dots between phases)
-                    val transitionDays = listOf(5f, 12f, 16f, 28f)
+                    // 3. Transition Boundary Dots
+                    val transitionDays = listOf(
+                        menstrualCount,
+                        menstrualCount + follicularCount,
+                        menstrualCount + follicularCount + ovulatoryCount,
+                        clampedTotal.toFloat()
+                    )
                     transitionDays.forEach { tDay ->
                         val rad = Math.toRadians((startAngle + tDay * anglePerDay).toDouble())
                         val tx = center.x + (radius * cos(rad)).toFloat()
                         val ty = center.y + (radius * sin(rad)).toFloat()
                         drawCircle(
-                            color = Color.White.copy(alpha = 0.5f),
-                            radius = 3.dp.toPx(),
+                            color = markerDotColor,
+                            radius = 2.8.dp.toPx(),
                             center = Offset(tx, ty)
                         )
                     }
 
-                    // 4. Current Day Pointer Indicator on the Orbit
-                    val currentProgressAngle = startAngle + (normalizedDay - 0.5f) * anglePerDay
+                    // 4. Smoothly Animated Current Day Pointer Indicator
+                    val currentProgressAngle = startAngle + (animatedDayPosition - 0.5f) * anglePerDay
                     val curRad = Math.toRadians(currentProgressAngle.toDouble())
                     val px = center.x + (radius * cos(curRad)).toFloat()
                     val py = center.y + (radius * sin(curRad)).toFloat()
 
-                    // Glowing outer aura
                     drawCircle(
                         color = activeColor.copy(alpha = pulseAlpha * 0.4f),
                         radius = 12.dp.toPx(),
                         center = Offset(px, py)
                     )
-                    // Solid inner dot
                     drawCircle(
-                        color = Color.White,
-                        radius = 5.dp.toPx(),
+                        color = activeColor,
+                        radius = 6.5.dp.toPx(),
+                        center = Offset(px, py)
+                    )
+                    drawCircle(
+                        color = pointerCoreColor,
+                        radius = 3.2.dp.toPx(),
                         center = Offset(px, py)
                     )
                 }
@@ -346,13 +363,13 @@ fun PhaseCircularProgressDial(
                     )
                     Text(
                         text = "$normalizedDay",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold,
                         color = activeColor
                     )
                     Surface(
                         shape = RoundedCornerShape(10.dp),
-                        color = activeColor.copy(alpha = 0.18f)
+                        color = activeColor.copy(alpha = 0.16f)
                     ) {
                         Text(
                             text = currentPhase.name,
@@ -368,15 +385,15 @@ fun PhaseCircularProgressDial(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Phase Legend Bar
+            // Dynamic Phase Legend Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                PhaseLegendItem("Menses (1-5)", PhaseMenstrualColor, currentPhase == CyclePhase.MENSTRUAL)
-                PhaseLegendItem("Follicular (6-12)", PhaseFollicularColor, currentPhase == CyclePhase.FOLLICULAR)
-                PhaseLegendItem("Ovulatory (13-16)", PhaseOvulatoryColor, currentPhase == CyclePhase.OVULATORY)
-                PhaseLegendItem("Luteal (17-28)", PhaseLutealColor, currentPhase == CyclePhase.LUTEAL)
+                PhaseLegendItem("Menses", PhaseMenstrualColor, currentPhase == CyclePhase.MENSTRUAL)
+                PhaseLegendItem("Follicular", PhaseFollicularColor, currentPhase == CyclePhase.FOLLICULAR)
+                PhaseLegendItem("Ovulatory", PhaseOvulatoryColor, currentPhase == CyclePhase.OVULATORY)
+                PhaseLegendItem("Luteal", PhaseLutealColor, currentPhase == CyclePhase.LUTEAL)
             }
         }
     }
@@ -400,7 +417,7 @@ private fun PhaseLegendItem(
         )
         Spacer(modifier = Modifier.width(4.dp))
         Text(
-            text = label.split(" ").first(),
+            text = label,
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
             fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,

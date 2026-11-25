@@ -1,11 +1,12 @@
 package com.example.data.remote
 
-import com.example.BuildConfig
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePeriodEntity
 import com.example.data.local.entities.CyclePhase
+import com.example.util.CycleCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 data class HormonalWellnessInsight(
     val phaseOverview: String,
@@ -23,56 +24,53 @@ class HormonalWellnessService {
         recentLogs: List<CycleLogEntity>,
         recentPeriods: List<CyclePeriodEntity>
     ): HormonalWellnessInsight = withContext(Dispatchers.IO) {
-        val apiKey = BuildConfig.GEMINI_API_KEY
-        if (apiKey.isEmpty() || apiKey == "MY_GEMINI_API_KEY") {
-            return@withContext getOfflineInsight(currentPhase, recentLogs)
-        }
-
         val logSummary = recentLogs.take(14).joinToString("\n") {
-            "Date: ${it.date}, Phase: ${it.phase}, BBT: ${it.bbt}°C, HRV: ${it.hrv}ms, Sleep: ${it.sleepHours}h, Symptoms: ${it.symptoms}, Energy: ${it.energyLevel}/10"
-        }
+            "Date: ${it.date}, Phase: ${it.phase}, BBT: ${it.bbt}°C, HRV: ${it.hrv}ms, Sleep: ${it.sleepHours}h (Quality ${it.sleepQuality}/5), Mood: ${it.mood}, Symptoms: ${it.symptoms}, Energy: ${it.energyLevel}/10"
+        }.ifEmpty { "No daily logs recorded yet." }
         val periodSummary = recentPeriods.take(4).joinToString("\n") {
             "Start: ${it.startDate}, End: ${it.endDate}, CycleLength: ${it.cycleLengthDays}d, PeriodLength: ${it.periodLengthDays}d"
-        }
+        }.ifEmpty { "Baseline 28-day cycle." }
 
         val prompt = """
             You are Calyx's Clinical Hormonal Wellness AI Consultant.
             Current User Phase: ${currentPhase.displayName} (${currentPhase.description})
-            
+
             Cycle History:
             $periodSummary
-            
+
             Recent Daily Biomarkers & Symptoms:
             $logSummary
-            
+
             Provide a personalized, evidence-based hormonal wellness analysis in clear structured paragraphs covering:
             1. Hormonal Status & Neurotransmitter Profile
             2. Phase-Specific Nutrition & Micronutrients
             3. Adaptive Exercise & Adrenal Load
             4. Sleep Architecture & Restorative Recovery
-            5. Key Biomarker Correlation (BBT & HRV analysis)
-            
+            5. Key Biomarker Correlation (BBT, HRV & Sleep Quality analysis)
+
             Be empowering, medically rigorous, and actionable.
         """.trimIndent()
 
-        try {
-            val request = GeminiRequest(
-                contents = listOf(GeminiContent(parts = listOf(GeminiPart(text = prompt))))
-            )
-            val response = GeminiClient.service.generateContent(apiKey, request)
-            val text = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-            if (text != null && text.isNotBlank()) {
-                parseAiInsight(text, currentPhase)
-            } else {
-                getOfflineInsight(currentPhase, recentLogs)
-            }
-        } catch (e: Exception) {
+        val result = GeminiClient.executeTieredTextRequest(
+            feature = AiFeature.WELLNESS_INSIGHT,
+            fingerprintSeed = "insight:${currentPhase.name}:${recentLogs.size}:${recentLogs.firstOrNull()?.date}:${recentPeriods.size}",
+            prompt = prompt,
+            localFallbackProvider = { "" }
+        )
+
+        if (result.tier != AiExecutionTier.TIER_3_LOCAL_REFLEX && result.data.isNotBlank()) {
+            parseAiInsight(result.data, currentPhase, recentLogs)
+        } else {
             getOfflineInsight(currentPhase, recentLogs)
         }
     }
 
-    private fun parseAiInsight(aiText: String, currentPhase: CyclePhase): HormonalWellnessInsight {
-        val defaultInsight = getOfflineInsight(currentPhase, emptyList())
+    private fun parseAiInsight(
+        aiText: String,
+        currentPhase: CyclePhase,
+        recentLogs: List<CycleLogEntity>
+    ): HormonalWellnessInsight {
+        val defaultInsight = getOfflineInsight(currentPhase, recentLogs)
         val lines = aiText.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
         var hormonalStatus = ""
@@ -112,41 +110,60 @@ class HormonalWellnessService {
     }
 
     fun getOfflineInsight(phase: CyclePhase, logs: List<CycleLogEntity>): HormonalWellnessInsight {
-        val avgHrv = if (logs.isNotEmpty()) logs.map { it.hrv }.average().toInt() else 60
-        val avgSleep = if (logs.isNotEmpty()) String.format("%.1f", logs.map { it.sleepHours }.average()) else "7.6"
+        val validHrvs = logs.map { it.hrv }.filter { it > 0 }
+        val validSleeps = logs.map { it.sleepHours }.filter { it > 0f }
+        val validQualities = logs.map { it.sleepQuality }.filter { it > 0 }
+        val validBbts = logs.map { it.bbt }.filter { it > 0f }
+
+        val personalBiomarkerSummary = buildString {
+            if (validBbts.isNotEmpty()) append("Avg BBT ${String.format(Locale.US, "%.2f", validBbts.average())}°C")
+            if (validHrvs.isNotEmpty()) {
+                if (isNotEmpty()) append(" • ")
+                append("HRV ${validHrvs.average().toInt()}ms")
+            }
+            if (validSleeps.isNotEmpty()) {
+                if (isNotEmpty()) append(" • ")
+                append("Sleep ${String.format(Locale.US, "%.1f", validSleeps.average())}h")
+            }
+            if (validQualities.isNotEmpty()) {
+                if (isNotEmpty()) append(" • ")
+                val avgQ = validQualities.average()
+                append("Quality ${String.format(Locale.US, "%.1f", avgQ)}/5 (${CycleCalculator.sleepQualityLabel(avgQ.toInt().coerceIn(1, 5))})")
+            }
+        }.ifEmpty { "Log BBT, HRV, and sleep quality daily to personalize your biomarker correlations." }
 
         return when (phase) {
             CyclePhase.MENSTRUAL -> HormonalWellnessInsight(
                 phaseOverview = "Rest & Rejuvenation • Basal Estrogen & Progesterone",
-                hormonalStatus = "Both estrogen and progesterone are at their baseline nadir. The uterine lining is shedding. Energy is directed inward for immune rejuvenation and cellular repair.",
-                nutritionGuidance = "• Iron & Zinc rich foods (grass-fed beef, lentils, spinach)\n• Warm bone broths & mineral-dense stews\n• Anti-inflammatory turmeric & ginger tea\n• Seed cycling: 1 tbsp ground flax + pumpkin seeds daily",
-                fitnessRecommendation = "Gentle walking, restorative yin yoga, and breathwork. Avoid high-intensity interval training (HIIT) or heavy max lifting to conserve adrenal capacity.",
-                sleepOptimization = "Target 8.0–8.5 hours. Core body temperature drops during menses, supporting deeper slow-wave restorative sleep.",
-                keyBiomarkerAnalysis = "Baseline BBT ~36.2°C; Resting HRV currently averaging ${avgHrv}ms with ${avgSleep}h sleep continuity."
+                hormonalStatus = "Both estrogen and progesterone are at their baseline nadir. The uterine lining is shedding and energy shifts inward toward immune and cellular recovery.",
+                nutritionGuidance = "• Iron & Zinc rich foods (lentils, spinach, lean red meat)\n• Warm mineral-dense broths & stews\n• Anti-inflammatory turmeric & ginger tea\n• Seed cycling: 1 tbsp ground flax + pumpkin seeds daily",
+                fitnessRecommendation = "Gentle walking, restorative yin yoga, and diaphragmatic breathwork. Avoid maximal HIIT to conserve adrenal recovery capacity.",
+                sleepOptimization = "Target 8.0–8.5 hours. Lower core body temperature during menses supports deeper slow-wave restorative sleep.",
+                keyBiomarkerAnalysis = "Physiological baseline: BBT ~36.2°C. Your logs: $personalBiomarkerSummary"
             )
             CyclePhase.FOLLICULAR -> HormonalWellnessInsight(
                 phaseOverview = "Renewal & Cognitive Surge • Rising Estrogen (Estradiol)",
-                hormonalStatus = "FSH stimulates dominant follicle development while estradiol progressively climbs. Neurotransmitters dopamine and serotonin increase, enhancing cognitive clarity and optimism.",
-                nutritionGuidance = "• Light, vibrant, fermented foods (kimchi, kefir, sauerkraut)\n• Sprouted greens, broccoli sprouts & citrus for healthy liver estrogen clearance\n• High-quality lean proteins to support muscle protein synthesis\n• Seed cycling: 1 tbsp ground flax + pumpkin seeds daily",
-                fitnessRecommendation = "Ideal window for strength hypertrophy, progressive overload, dance, and cardiovascular conditioning. Tendon stiffness and glycogen storage are optimal.",
-                sleepOptimization = "Energy is naturally elevated; 7.5–8.0 hours is sufficient. Ensure morning natural light exposure to anchor circadian rhythm.",
-                keyBiomarkerAnalysis = "BBT remains steady low (~36.3°C–36.5°C) before the pre-ovulatory dip."
+                hormonalStatus = "FSH stimulates follicle development while estradiol steadily climbs. Dopamine and serotonin sensitivity rise, boosting cognitive clarity and drive.",
+                nutritionGuidance = "• Vibrant fermented foods (kimchi, kefir, sauerkraut)\n• Sprouted greens, broccoli sprouts & citrus for liver estrogen clearance\n• High-quality lean proteins to fuel muscle protein synthesis\n• Seed cycling: 1 tbsp ground flax + pumpkin seeds daily",
+                fitnessRecommendation = "Ideal window for strength hypertrophy, progressive overload, and cardiovascular conditioning as glycogen storage peaks.",
+                sleepOptimization = "Aim for 7.5–8.0 hours with morning natural sunlight exposure to anchor your circadian cortisol curve.",
+                keyBiomarkerAnalysis = "Physiological baseline: steady low follicular BBT (~36.3–36.5°C). Your logs: $personalBiomarkerSummary"
             )
             CyclePhase.OVULATORY -> HormonalWellnessInsight(
-                phaseOverview = "Peak Vitality & Magnetic Presence • LH Surge & Estrogen Peak",
-                hormonalStatus = "Luteinizing Hormone (LH) surges alongside peak estradiol, triggering oocyte release. Testosterone experiences a minor mid-cycle spike, elevating libido, verbal fluency, and confidence.",
-                nutritionGuidance = "• High-fiber cruciferous vegetables (cauliflower, kale) to bind excess estrogen\n• Berries, pomegranate & glutathione-rich avocados\n• Hydration with trace mineral electrolytes\n• Seed cycling: 1 tbsp ground flax + pumpkin seeds daily",
-                fitnessRecommendation = "Peak power output! Great time for personal records (PRs), sprinting, intense circuit training, and high-impact social sports.",
-                sleepOptimization = "Body temperature begins rising slightly. Maintain bedroom temperature below 19°C (66°F) to prevent nocturnal awakenings.",
-                keyBiomarkerAnalysis = "Sharp thermal shift (+0.3°C to +0.5°C) validates successful follicle rupture."
+                phaseOverview = "Peak Vitality & Social Fluency • LH Surge & Estrogen Peak",
+                hormonalStatus = "Luteinizing Hormone surges alongside peak estradiol and a brief testosterone rise, elevating verbal fluency, confidence, and neuromuscular output.",
+                nutritionGuidance = "• High-fiber cruciferous vegetables (cauliflower, kale, broccoli)\n• Berries, pomegranate & glutathione-rich avocados\n• Hydration with trace mineral electrolytes\n• Seed cycling: 1 tbsp ground flax + pumpkin seeds daily",
+                fitnessRecommendation = "Peak power output window—well suited for personal records, sprinting, dynamic intervals, and social endurance sports.",
+                sleepOptimization = "Core temperature begins shifting upward; keep your bedroom below 19°C (66°F) to protect overnight sleep continuity.",
+                keyBiomarkerAnalysis = "Watch for a sustained +0.3°C to +0.5°C BBT thermal shift post-ovulation. Your logs: $personalBiomarkerSummary"
             )
             CyclePhase.LUTEAL -> HormonalWellnessInsight(
-                phaseOverview = "Grounding & Focus • Progesterone Dominance",
-                hormonalStatus = "Corpus luteum secretes progesterone, inducing a calming GABAergic effect. Metabolic rate increases by 100–300 kcal/day while insulin sensitivity temporarily decreases.",
-                nutritionGuidance = "• Complex low-glycemic carbohydrates (sweet potatoes, oats, quinoa) to prevent serotonin dips\n• Magnesium glycinate (300mg) and vitamin B6 to reduce PMS fluid retention\n• Dark chocolate (>75% cacao) and roasted root vegetables\n• Seed cycling: 1 tbsp ground sesame + sunflower seeds daily",
-                fitnessRecommendation = "Shift to steady-state Zone 2 cardio, Pilates, moderate resistance training, and outdoor hikes. Lower total cortisol impact.",
-                sleepOptimization = "Progesterone elevates core body temperature by +0.35°C, which can reduce REM sleep quality if unmanaged. Practice 4-7-8 wind-down breathwork.",
-                keyBiomarkerAnalysis = "Sustained high BBT (~36.7°C–37.0°C). HRV typically dips 8–12ms due to mild sympathetic tone."
+                phaseOverview = "Grounding & Deep Focus • Progesterone Dominance",
+                hormonalStatus = "The corpus luteum secretes progesterone, promoting calm GABAergic tone while resting metabolic rate increases by 100–300 kcal/day.",
+                nutritionGuidance = "• Complex low-glycemic carbs (sweet potatoes, oats, quinoa) to steady serotonin\n• Magnesium glycinate & vitamin B6 to ease PMS water retention\n• Dark cacao (>75%) and roasted root vegetables\n• Seed cycling: 1 tbsp ground sesame + sunflower seeds daily",
+                fitnessRecommendation = "Pivot to steady-state Zone 2 cardio, Pilates, moderate resistance work, and outdoor walks to prevent cortisol overload.",
+                sleepOptimization = "Progesterone elevates core body temperature (~+0.35°C), which can fragment REM sleep. Use cool bedding and 4-7-8 wind-down breathwork.",
+                keyBiomarkerAnalysis = "Elevated luteal BBT (~36.7–37.0°C) with slightly lower resting HRV is normal. Your logs: $personalBiomarkerSummary"
             )
         }
     }

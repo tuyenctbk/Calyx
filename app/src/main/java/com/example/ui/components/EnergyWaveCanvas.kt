@@ -51,6 +51,7 @@ import kotlin.math.sin
 fun EnergyWaveCanvas(
     currentPhase: CyclePhase,
     dayOfCycle: Int,
+    totalCycleDays: Int = 28,
     onInfoClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -230,7 +231,7 @@ fun EnergyWaveCanvas(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "DAY $dayOfCycle OF 28 • VITALITY $energyScore%",
+                        text = "DAY $dayOfCycle OF $totalCycleDays • VITALITY $energyScore%",
                         style = MaterialTheme.typography.labelSmall,
                         color = phaseColor,
                         fontWeight = FontWeight.Bold,

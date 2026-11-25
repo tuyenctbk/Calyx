@@ -3,6 +3,7 @@ package com.example
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.util.SeedPhraseGenerator
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -63,29 +64,119 @@ class ExampleRobolectricTest {
     ).allowMainThreadQueries().build()
 
     val dao = db.dailySymptomDao()
-    val testLog = com.example.data.local.entities.DailySymptomLogEntity(
+    val testLog1 = com.example.data.local.entities.DailySymptomLogEntity(
         date = "2026-10-12",
         mood = "Energetic & Focused",
-        moodScore = 4,
+        moodScore = 5,
         energyLevel = 8,
+        sleepQuality = 5,
+        sleepHours = 8.0f,
         physicalSymptoms = "Mild Cramps, Headaches",
         painLevel = 3,
         bbt = 36.65f,
+        hrv = 72,
         stressLevel = 2,
         notes = "Felt great during morning workout"
     )
+    val testLog2 = com.example.data.local.entities.DailySymptomLogEntity(
+        date = "2026-10-13",
+        mood = "Calm & Balanced",
+        moodScore = 4,
+        energyLevel = 6,
+        sleepQuality = 3,
+        sleepHours = 6.5f,
+        physicalSymptoms = "Bloating",
+        painLevel = 1,
+        bbt = 36.72f,
+        hrv = 64,
+        stressLevel = 3,
+        notes = "Steady focus"
+    )
 
-    dao.insertLog(testLog)
+    dao.insertLog(testLog1)
+    dao.insertLog(testLog2)
     val retrieved = dao.getLogForDate("2026-10-12")
 
     org.junit.Assert.assertNotNull(retrieved)
     assertEquals("2026-10-12", retrieved?.date)
     assertEquals("Energetic & Focused", retrieved?.mood)
     assertEquals(8, retrieved?.energyLevel)
+    assertEquals(5, retrieved?.sleepQuality)
+    assertEquals(8.0f, retrieved?.sleepHours ?: 0f, 0.01f)
     assertTrue(retrieved?.physicalSymptoms?.contains("Mild Cramps") == true)
     assertEquals(3, retrieved?.painLevel)
 
+    assertEquals(2, dao.getLogCount().first())
+    assertEquals(7.0f, dao.getAverageEnergyLevel().first() ?: 0f, 0.01f)
+    assertEquals(4.5f, dao.getAverageMoodScore().first() ?: 0f, 0.01f)
+    assertEquals(4.0f, dao.getAverageSleepQuality().first() ?: 0f, 0.01f)
+    assertEquals(2.0f, dao.getAveragePainLevel().first() ?: 0f, 0.01f)
+
     db.close()
   }
+
+  @Test
+  fun `verify cycle calculator phases bbt shift and anomaly detection`() {
+    assertEquals(
+        com.example.data.local.entities.CyclePhase.MENSTRUAL,
+        com.example.util.CycleCalculator.phaseForDay(3, totalCycleDays = 28, periodDays = 5)
+    )
+    assertEquals(
+        com.example.data.local.entities.CyclePhase.OVULATORY,
+        com.example.util.CycleCalculator.phaseForDay(14, totalCycleDays = 28, periodDays = 5)
+    )
+    assertEquals(
+        com.example.data.local.entities.CyclePhase.FOLLICULAR,
+        com.example.util.CycleCalculator.phaseForDay(14, totalCycleDays = 32, periodDays = 5)
+    )
+    assertEquals(
+        com.example.data.local.entities.CyclePhase.LUTEAL,
+        com.example.util.CycleCalculator.phaseForDay(26, totalCycleDays = 32, periodDays = 5)
+    )
+
+    val emptySnapshot = com.example.util.CycleCalculator.calculateSnapshot(emptyList(), emptyList())
+    assertEquals(com.example.util.AnomalyStatus.INSUFFICIENT_DATA, emptySnapshot.anomalyStatus)
+    assertEquals(null, emptySnapshot.bbtShiftCelsius)
+    assertEquals(null, emptySnapshot.regularityScorePercent)
+
+    val periods = listOf(
+        com.example.data.local.entities.CyclePeriodEntity(
+            startDate = "2026-10-01",
+            endDate = "2026-10-05",
+            cycleLengthDays = 28,
+            periodLengthDays = 5
+        ),
+        com.example.data.local.entities.CyclePeriodEntity(
+            startDate = "2026-09-03",
+            endDate = "2026-09-07",
+            cycleLengthDays = 29,
+            periodLengthDays = 5
+        )
+    )
+    val logs = listOf(
+        com.example.data.local.entities.CycleLogEntity(
+            date = "2026-10-08",
+            phase = com.example.data.local.entities.CyclePhase.FOLLICULAR.name,
+            bbt = 36.30f,
+            sleepQuality = 4,
+            painLevel = 2
+        ),
+        com.example.data.local.entities.CycleLogEntity(
+            date = "2026-10-19",
+            phase = com.example.data.local.entities.CyclePhase.LUTEAL.name,
+            bbt = 36.70f,
+            sleepQuality = 5,
+            painLevel = 2
+        )
+    )
+
+    val snapshot = com.example.util.CycleCalculator.calculateSnapshot(periods, logs)
+    assertEquals(com.example.util.AnomalyStatus.NORMAL, snapshot.anomalyStatus)
+    assertTrue(snapshot.hasConfirmedBiphasicShift)
+    assertEquals(0.40f, snapshot.bbtShiftCelsius ?: 0f, 0.01f)
+    assertEquals("Restorative", com.example.util.CycleCalculator.sleepQualityLabel(5))
+    assertEquals(5, com.example.util.CycleCalculator.moodToScore("Radiant"))
+  }
 }
+
 

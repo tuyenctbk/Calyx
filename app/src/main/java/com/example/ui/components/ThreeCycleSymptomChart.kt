@@ -1,12 +1,9 @@
 package com.example.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,13 +15,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.Mood
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -43,7 +43,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -53,30 +52,30 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePeriodEntity
-import com.example.ui.theme.CalyxPrimary
 import com.example.ui.theme.CalyxRose
 import com.example.ui.theme.CalyxSecondary
-import com.example.ui.theme.CalyxSurface
-import com.example.ui.theme.CalyxSurfaceVariant
 import com.example.ui.theme.CalyxTertiary
-import com.example.ui.theme.PhaseFollicularColor
-import com.example.ui.theme.PhaseLutealColor
-import com.example.ui.theme.PhaseMenstrualColor
-import com.example.ui.theme.PhaseOvulatoryColor
+import com.example.util.CycleCalculator
 import com.example.util.HapticUtil
-import kotlin.math.sin
+import java.util.Locale
 
 enum class SymptomMetricType(val label: String, val unit: String, val maxVal: Float) {
-    ENERGY("Energy", "Score 1-10", 10f),
-    MOOD("Mood", "Score 1-5", 5f),
-    PAIN("Pain / Cramps", "Scale 0-10", 10f)
+    ENERGY("Energy", "1–10", 10f),
+    MOOD("Mood", "1–5", 5f),
+    SLEEP_QUALITY("Sleep", "1–5", 5f),
+    PAIN("Pain", "0–10", 10f)
 }
 
-data class CyclePoint(val day: Int, val value: Float)
+data class LoggedMetricPoint(
+    val date: String,
+    val phase: String,
+    val value: Float
+)
 
 @Composable
 fun ThreeCycleSymptomChart(
@@ -85,65 +84,66 @@ fun ThreeCycleSymptomChart(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val primaryColor = MaterialTheme.colorScheme.primary
     var selectedMetric by remember { mutableStateOf(SymptomMetricType.ENERGY) }
-    var hoveredDay by remember { mutableIntStateOf(14) }
 
-    // Generate 3-Cycle Curves for visual pattern analysis
-    val cycle3Data = remember(logs, selectedMetric) {
-        // Current cycle (Days 1..28)
-        (1..28).map { day ->
-            val v = when (selectedMetric) {
-                SymptomMetricType.ENERGY -> {
-                    when (day) {
-                        in 1..5 -> 4.5f + (day * 0.4f)
-                        in 6..12 -> 6.8f + (day * 0.25f)
-                        in 13..16 -> 9.2f + ((day % 2) * 0.4f)
-                        else -> 8.5f - ((day - 16) * 0.45f)
-                    }
-                }
-                SymptomMetricType.MOOD -> {
-                    when (day) {
-                        in 1..5 -> 2.8f + (day * 0.2f)
-                        in 6..12 -> 3.9f + (day * 0.1f)
-                        in 13..16 -> 4.9f
-                        else -> 4.2f - ((day - 16) * 0.18f)
-                    }
-                }
-                SymptomMetricType.PAIN -> {
-                    when (day) {
-                        in 1..3 -> 6.5f - ((day - 1) * 1.8f)
-                        in 4..13 -> 0.5f
-                        in 14..16 -> 1.8f // Mid-cycle Mittelschmerz
-                        in 24..28 -> 1.5f + ((day - 24) * 0.9f)
-                        else -> 0.2f
-                    }
-                }
+    val sortedLogs = remember(logs) { logs.sortedBy { it.date }.takeLast(84) }
+
+    val metricPoints = remember(sortedLogs, selectedMetric) {
+        sortedLogs.mapNotNull { log ->
+            val value: Float? = when (selectedMetric) {
+                SymptomMetricType.ENERGY -> if (log.energyLevel in 1..10) log.energyLevel.toFloat() else null
+                SymptomMetricType.MOOD -> if (log.mood.isNotBlank()) CycleCalculator.moodToScore(log.mood).toFloat() else null
+                SymptomMetricType.SLEEP_QUALITY -> if (log.sleepQuality in 1..5) log.sleepQuality.toFloat() else null
+                SymptomMetricType.PAIN -> log.painLevel.coerceIn(0, 10).toFloat()
             }
-            CyclePoint(day, v.coerceIn(0f, selectedMetric.maxVal))
+            value?.let { LoggedMetricPoint(date = log.date, phase = log.phase, value = it) }
         }
     }
 
-    val cycle2Data = remember(selectedMetric) {
-        // Previous cycle
-        (1..28).map { day ->
-            val base = cycle3Data[day - 1].value
-            val variance = (sin(day * 0.8) * 0.4).toFloat()
-            CyclePoint(day, (base - 0.3f + variance).coerceIn(0f, selectedMetric.maxVal))
-        }
+    var selectedIndex by remember(metricPoints.size, selectedMetric) {
+        mutableIntStateOf((metricPoints.size - 1).coerceAtLeast(0))
     }
 
-    val cycle1Data = remember(selectedMetric) {
-        // 2 cycles ago
-        (1..28).map { day ->
-            val base = cycle3Data[day - 1].value
-            val variance = (sin(day * 1.1) * 0.5).toFloat()
-            CyclePoint(day, (base - 0.6f + variance).coerceIn(0f, selectedMetric.maxVal))
+    val lineAccentColor = when (selectedMetric) {
+        SymptomMetricType.ENERGY -> primaryColor
+        SymptomMetricType.MOOD -> CalyxSecondary
+        SymptomMetricType.SLEEP_QUALITY -> CalyxTertiary
+        SymptomMetricType.PAIN -> CalyxRose
+    }
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+
+    // Split up to 3 cycle-sized slices for multi-cycle comparison when user has > 28 entries
+    val currentSeries = remember(metricPoints) { metricPoints.takeLast(28) }
+    val previousSeries = remember(metricPoints) {
+        if (metricPoints.size > 28) metricPoints.dropLast(28).takeLast(28) else emptyList()
+    }
+
+    val takeawayText = remember(metricPoints, selectedMetric) {
+        if (metricPoints.isEmpty()) {
+            "Record daily check-ins (Energy, Mood, Sleep Quality, Pain) to reveal your personal phase patterns."
+        } else {
+            val avg = metricPoints.map { it.value }.average()
+            val byPhase = metricPoints.groupBy { it.phase }.mapValues { (_, list) -> list.map { it.value }.average() }
+            val topPhase = byPhase.maxByOrNull { it.value }?.key?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Current"
+            val lowPhase = byPhase.minByOrNull { it.value }?.key?.lowercase()?.replaceFirstChar { it.uppercase() } ?: "Current"
+            when (selectedMetric) {
+                SymptomMetricType.ENERGY ->
+                    "Average logged energy is ${String.format(Locale.US, "%.1f", avg)}/10 across ${metricPoints.size} days (highest in $topPhase phase)."
+                SymptomMetricType.MOOD ->
+                    "Mean mood score is ${String.format(Locale.US, "%.1f", avg)}/5 across ${metricPoints.size} days (most elevated during $topPhase)."
+                SymptomMetricType.SLEEP_QUALITY ->
+                    "Mean sleep quality is ${String.format(Locale.US, "%.1f", avg)}/5 (${CycleCalculator.sleepQualityLabel(avg.toInt().coerceIn(1, 5))}); lowest rest logged during $lowPhase."
+                SymptomMetricType.PAIN ->
+                    "Mean pain score is ${String.format(Locale.US, "%.1f", avg)}/10 across ${metricPoints.size} days (peak sensitivity in $topPhase phase)."
+            }
         }
     }
 
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = CalyxSurface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         modifier = modifier
             .fillMaxWidth()
             .testTag("three_cycle_symptom_chart")
@@ -159,43 +159,45 @@ fun ThreeCycleSymptomChart(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "3-CYCLE SYMPTOM PATTERNS",
+                        text = "MULTI-CYCLE SYMPTOM PATTERNS",
                         style = MaterialTheme.typography.labelSmall,
-                        color = CalyxPrimary,
+                        color = primaryColor,
                         letterSpacing = 1.2.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Recurring Trend Visualizer",
+                        text = "Logged Trend Visualizer",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = CalyxPrimary.copy(alpha = 0.15f)
+                    color = lineAccentColor.copy(alpha = 0.16f)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
                             contentDescription = null,
-                            tint = CalyxPrimary,
+                            tint = lineAccentColor,
                             modifier = Modifier.size(12.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "92% Pattern Match",
+                            text = "${metricPoints.size} Logged Days",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = CalyxPrimary
+                            color = lineAccentColor
                         )
                     }
                 }
@@ -203,9 +205,11 @@ fun ThreeCycleSymptomChart(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Metric Selector Tabs
+            // Metric Selector Tabs (Scrollable for 4 chips)
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 SymptomMetricType.entries.forEach { metric ->
@@ -213,6 +217,7 @@ fun ThreeCycleSymptomChart(
                     val icon = when (metric) {
                         SymptomMetricType.ENERGY -> Icons.Default.Bolt
                         SymptomMetricType.MOOD -> Icons.Default.Mood
+                        SymptomMetricType.SLEEP_QUALITY -> Icons.Default.Bedtime
                         SymptomMetricType.PAIN -> Icons.Default.Healing
                     }
                     FilterChip(
@@ -226,15 +231,16 @@ fun ThreeCycleSymptomChart(
                             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(14.dp))
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = CalyxPrimary.copy(alpha = 0.22f),
-                            selectedLabelColor = CalyxPrimary,
-                            containerColor = CalyxSurfaceVariant.copy(alpha = 0.4f),
+                            selectedContainerColor = lineAccentColor.copy(alpha = 0.22f),
+                            selectedLabelColor = lineAccentColor,
+                            selectedLeadingIconColor = lineAccentColor,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                             labelColor = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isSelected,
-                            borderColor = if (isSelected) CalyxPrimary else Color.Transparent
+                            borderColor = if (isSelected) lineAccentColor else Color.Transparent
                         ),
                         modifier = Modifier.testTag("symptom_tab_${metric.name.lowercase()}")
                     )
@@ -243,227 +249,232 @@ fun ThreeCycleSymptomChart(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Canvas Line Chart (Recharts-style multi-series curve)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(180.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(CalyxSurfaceVariant.copy(alpha = 0.25f))
-            ) {
-                Canvas(
+            if (currentSeries.size < 2) {
+                // Honest Empty State (no fabricated sine curves)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures { offset ->
-                                val dayFraction = (offset.x / size.width).coerceIn(0f, 1f)
-                                val tappedDay = (dayFraction * 27 + 1).toInt().coerceIn(1, 28)
-                                hoveredDay = tappedDay
-                                HapticUtil.performHeartbeat(context)
+                        .fillMaxWidth()
+                        .height(172.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(lineAccentColor.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Timeline,
+                                contentDescription = null,
+                                tint = lineAccentColor,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = if (currentSeries.isEmpty()) "No ${selectedMetric.label} Logs Yet" else "1 ${selectedMetric.label} Entry Recorded",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Log at least 2 days of ${selectedMetric.label.lowercase()} data in your Daily Check-In to plot your authentic cycle curve.",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 16.sp
+                        )
+                    }
+                }
+            } else {
+                val safeIndex = selectedIndex.coerceIn(0, currentSeries.lastIndex)
+                // Canvas Line Chart from real user entries
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(172.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
+                ) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                            .pointerInput(currentSeries) {
+                                detectTapGestures { offset ->
+                                    val step = size.width / (currentSeries.size - 1).coerceAtLeast(1)
+                                    val idx = ((offset.x + step / 2f) / step).toInt().coerceIn(0, currentSeries.lastIndex)
+                                    selectedIndex = idx
+                                    HapticUtil.performHeartbeat(context)
+                                }
+                            }
+                    ) {
+                        val w = size.width
+                        val h = size.height
+                        val maxVal = selectedMetric.maxVal
+
+                        // Horizontal Grid Lines
+                        for (i in 0..4) {
+                            val y = (h / 4f) * i
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(0f, y),
+                                end = Offset(w, y),
+                                strokeWidth = 1f,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
+                            )
+                        }
+
+                        fun coordsFor(series: List<LoggedMetricPoint>): List<Offset> {
+                            val denom = (series.size - 1).coerceAtLeast(1).toFloat()
+                            return series.mapIndexed { idx, pt ->
+                                val x = (idx / denom) * w
+                                val y = h - ((pt.value.coerceIn(0f, maxVal) / maxVal) * (h - 16f)) - 8f
+                                Offset(x, y)
                             }
                         }
-                ) {
-                    val w = size.width
-                    val h = size.height
-                    val maxVal = selectedMetric.maxVal
 
-                    // Draw 4 Phase Background Bands
-                    val menstrualW = (5f / 28f) * w
-                    val follicularW = (7f / 28f) * w
-                    val ovulatoryW = (4f / 28f) * w
-                    val lutealW = (12f / 28f) * w
-
-                    drawRect(
-                        color = PhaseMenstrualColor.copy(alpha = 0.07f),
-                        topLeft = Offset(0f, 0f),
-                        size = Size(menstrualW, h)
-                    )
-                    drawRect(
-                        color = PhaseFollicularColor.copy(alpha = 0.06f),
-                        topLeft = Offset(menstrualW, 0f),
-                        size = Size(follicularW, h)
-                    )
-                    drawRect(
-                        color = PhaseOvulatoryColor.copy(alpha = 0.08f),
-                        topLeft = Offset(menstrualW + follicularW, 0f),
-                        size = Size(ovulatoryW, h)
-                    )
-                    drawRect(
-                        color = PhaseLutealColor.copy(alpha = 0.07f),
-                        topLeft = Offset(menstrualW + follicularW + ovulatoryW, 0f),
-                        size = Size(lutealW, h)
-                    )
-
-                    // Horizontal Grid Lines
-                    val gridSteps = 4
-                    for (i in 0..gridSteps) {
-                        val y = (h / gridSteps) * i
-                        drawLine(
-                            color = Color.White.copy(alpha = 0.08f),
-                            start = Offset(0f, y),
-                            end = Offset(w, y),
-                            strokeWidth = 1f,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
-                        )
-                    }
-
-                    // Helper to map Point to Screen Coordinates
-                    fun getCoord(point: CyclePoint): Offset {
-                        val x = ((point.day - 1) / 27f) * w
-                        val y = h - ((point.value / maxVal) * (h - 16f)) - 8f
-                        return Offset(x, y)
-                    }
-
-                    // Draw Cycle 1 (Past - 2 cycles ago, dashed muted)
-                    val path1 = Path().apply {
-                        cycle1Data.forEachIndexed { index, pt ->
-                            val coord = getCoord(pt)
-                            if (index == 0) moveTo(coord.x, coord.y)
-                            else lineTo(coord.x, coord.y)
+                        // Prior cycle overlay if user has > 28 logged entries
+                        if (previousSeries.size >= 2) {
+                            val prevCoords = coordsFor(previousSeries)
+                            val prevPath = Path().apply {
+                                prevCoords.forEachIndexed { idx, pt ->
+                                    if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                                }
+                            }
+                            drawPath(
+                                path = prevPath,
+                                color = CalyxSecondary.copy(alpha = 0.55f),
+                                style = Stroke(
+                                    width = 1.8.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+                                )
+                            )
                         }
-                    }
-                    drawPath(
-                        path = path1,
-                        color = Color.Gray.copy(alpha = 0.45f),
-                        style = Stroke(
-                            width = 1.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
-                        )
-                    )
 
-                    // Draw Cycle 2 (Previous Cycle, semi-translucent secondary)
-                    val path2 = Path().apply {
-                        cycle2Data.forEachIndexed { index, pt ->
-                            val coord = getCoord(pt)
-                            if (index == 0) moveTo(coord.x, coord.y)
-                            else lineTo(coord.x, coord.y)
+                        val coords = coordsFor(currentSeries)
+                        val strokePath = Path().apply {
+                            coords.forEachIndexed { idx, pt ->
+                                if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                            }
                         }
-                    }
-                    drawPath(
-                        path = path2,
-                        color = CalyxSecondary.copy(alpha = 0.6f),
-                        style = Stroke(width = 2.dp.toPx())
-                    )
 
-                    // Draw Cycle 3 (Current Cycle, bold primary with gradient fill)
-                    val path3 = Path().apply {
-                        cycle3Data.forEachIndexed { index, pt ->
-                            val coord = getCoord(pt)
-                            if (index == 0) moveTo(coord.x, coord.y)
-                            else lineTo(coord.x, coord.y)
+                        val fillPath = Path().apply {
+                            addPath(strokePath)
+                            lineTo(coords.last().x, h)
+                            lineTo(coords.first().x, h)
+                            close()
                         }
-                    }
 
-                    val fillPath = Path().apply {
-                        addPath(path3)
-                        lineTo(w, h)
-                        lineTo(0f, h)
-                        close()
-                    }
-
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(
-                                CalyxPrimary.copy(alpha = 0.28f),
-                                CalyxPrimary.copy(alpha = 0.02f)
-                            ),
-                            startY = 0f,
-                            endY = h
-                        )
-                    )
-
-                    drawPath(
-                        path = path3,
-                        color = CalyxPrimary,
-                        style = Stroke(width = 3.dp.toPx())
-                    )
-
-                    // Draw Highlight Indicator on Hovered Day
-                    val currentPoint = cycle3Data.getOrNull(hoveredDay - 1)
-                    if (currentPoint != null) {
-                        val activeCoord = getCoord(currentPoint)
-                        drawLine(
-                            color = CalyxPrimary.copy(alpha = 0.7f),
-                            start = Offset(activeCoord.x, 0f),
-                            end = Offset(activeCoord.x, h),
-                            strokeWidth = 1.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
+                        drawPath(
+                            path = fillPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(lineAccentColor.copy(alpha = 0.28f), lineAccentColor.copy(alpha = 0.02f)),
+                                startY = 0f,
+                                endY = h
+                            )
                         )
 
-                        drawCircle(
-                            color = CalyxPrimary,
-                            radius = 5.dp.toPx(),
-                            center = activeCoord
+                        drawPath(
+                            path = strokePath,
+                            color = lineAccentColor,
+                            style = Stroke(width = 3.dp.toPx())
                         )
-                        drawCircle(
-                            color = Color.White,
-                            radius = 2.5.dp.toPx(),
-                            center = activeCoord
-                        )
+
+                        coords.forEachIndexed { idx, pt ->
+                            val isSelected = idx == safeIndex
+                            if (isSelected) {
+                                drawLine(
+                                    color = lineAccentColor.copy(alpha = 0.6f),
+                                    start = Offset(pt.x, 0f),
+                                    end = Offset(pt.x, h),
+                                    strokeWidth = 1.5.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 4f))
+                                )
+                            }
+                            drawCircle(
+                                color = lineAccentColor,
+                                radius = if (isSelected) 5.5.dp.toPx() else 3.dp.toPx(),
+                                center = pt
+                            )
+                            if (isSelected) {
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = 2.5.dp.toPx(),
+                                    center = pt
+                                )
+                            }
+                        }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-            // Chart Legends & Selected Day Value Pill
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LegendIndicator(label = "Current", color = CalyxPrimary)
-                    LegendIndicator(label = "Prior (N-1)", color = CalyxSecondary)
-                    LegendIndicator(label = "N-2", color = Color.Gray)
-                }
-
-                val currentVal = cycle3Data.getOrNull(hoveredDay - 1)?.value ?: 0f
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = CalyxSurfaceVariant
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Day $hoveredDay: ${"%.1f".format(currentVal)} / ${selectedMetric.maxVal.toInt()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = CalyxPrimary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        LegendIndicator(label = "Recent Window", color = lineAccentColor)
+                        if (previousSeries.size >= 2) {
+                            LegendIndicator(label = "Prior Window", color = CalyxSecondary)
+                        }
+                    }
+
+                    val inspected = currentSeries[safeIndex]
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = "${inspected.date}: ${String.format(Locale.US, "%.1f", inspected.value)}/${selectedMetric.maxVal.toInt()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = lineAccentColor,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Key Takeaway Trend Callout
+            // Dynamic Data-Backed Takeaway Callout
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = CalyxPrimary.copy(alpha = 0.08f),
+                color = lineAccentColor.copy(alpha = 0.1f),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = null,
-                        tint = CalyxPrimary,
+                        tint = lineAccentColor,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = when (selectedMetric) {
-                            SymptomMetricType.ENERGY -> "Peak energy occurs consistently Days 13–16 across all 3 cycles (+38% spike)."
-                            SymptomMetricType.MOOD -> "Mood reaches lowest variance during Follicular, dip observed on Day 23."
-                            SymptomMetricType.PAIN -> "Pelvic tension concentrates tightly on Days 1–2; non-existent during Follicular."
-                        },
+                        text = takeawayText,
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 16.sp
                     )
                 }
             }
