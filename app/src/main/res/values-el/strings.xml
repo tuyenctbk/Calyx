@@ -66,7 +66,7 @@
     <string name="dark_mode">Βοτανική Σκούρα Λειτουργία</string>
     <string name="notifications">Ημερήσιες Ορμονικές Ειδοποιήσεις</string>
     <string name="decoy_pin_mode">Παραπλανητικό PIN Καιρού</string>
-    <string name="recovery_phrase">Φράση Ανάκτησης 12 Λέξεων</string>
+    <string name="recovery_phrase">Φράση Ανάκτησης 24 Λέξεων</string>
     <string name="erase_data">Διαγραφή Όλων των Δεδομένων</string>
     <string name="cloud_backup">Κρυπτογραφημένο Αντίγραφο στο Cloud</string>
     <string name="cancel">Ακύρωση</string>

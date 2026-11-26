@@ -66,7 +66,7 @@
     <string name="dark_mode">ボタニカルダークモード</string>
     <string name="notifications">毎日のホルモン通知</string>
     <string name="decoy_pin_mode">おとり天気PIN</string>
-    <string name="recovery_phrase">12単語の復元フレーズ</string>
+    <string name="recovery_phrase">24単語の復元フレーズ</string>
     <string name="erase_data">すべてのデータを消去</string>
     <string name="cloud_backup">暗号化クラウドバックアップ</string>
     <string name="cancel">キャンセル</string>

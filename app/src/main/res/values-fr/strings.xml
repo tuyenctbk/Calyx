@@ -66,7 +66,7 @@
     <string name="dark_mode">Mode Sombre Botanique</string>
     <string name="notifications">Notifications Hormonales Quotidiennes</string>
     <string name="decoy_pin_mode">Code PIN Leurre Météo</string>
-    <string name="recovery_phrase">Phrase de Récupération (12 mots)</string>
+    <string name="recovery_phrase">Phrase de Récupération (24 mots)</string>
     <string name="erase_data">Effacer Toutes les Données</string>
     <string name="cloud_backup">Sauvegarde Chiffrée dans le Cloud</string>
     <string name="cancel">Annuler</string>

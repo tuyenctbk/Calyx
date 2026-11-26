@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.CalyxRose
 import com.example.util.HapticUtil
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -72,6 +73,7 @@ fun PinEntryOverlay(
     var enteredPin by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf("") }
+    var clearErrorJob by remember { mutableStateOf<Job?>(null) }
     val defaultErrorMessage = stringResource(R.string.pin_error_incorrect)
     val deleteContentDescription = stringResource(R.string.pin_delete)
     val bioContentDescription = stringResource(R.string.pin_biometric_unlock)
@@ -198,7 +200,12 @@ fun PinEntryOverlay(
                                         .testTag("pin_key_$key")
                                         .clickable(enabled = isKeyEnabled) {
                                             HapticUtil.performHeartbeat(context)
-                                            isError = false
+                                            clearErrorJob?.cancel()
+                                            clearErrorJob = null
+                                            if (isError && key != "BIO") {
+                                                enteredPin = ""
+                                                isError = false
+                                            }
                                             when (key) {
                                                 "BIO" -> onBiometricUnlock?.invoke()
                                                 "DEL" -> {
@@ -214,7 +221,7 @@ fun PinEntryOverlay(
                                                                 isError = true
                                                                 errorMessage = defaultErrorMessage
                                                                 HapticUtil.performHeartbeat(context)
-                                                                scope.launch {
+                                                                clearErrorJob = scope.launch {
                                                                     delay(600)
                                                                     enteredPin = ""
                                                                     isError = false

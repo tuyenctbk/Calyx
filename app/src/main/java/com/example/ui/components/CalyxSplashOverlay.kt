@@ -102,8 +102,8 @@ fun CalyxSplashOverlay(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0B2617),
-                        Color(0xFF0D1D15),
+                        Color(0xFF0A2C1B),
+                        Color(0xFF0B2216),
                         Color(0xFF07140C)
                     )
                 )

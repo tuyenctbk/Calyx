@@ -88,6 +88,12 @@ object AiQuotaManager {
     private var appContext: Context? = null
 
     @Volatile
+    private var cachedByokKey: String? = null
+
+    @Volatile
+    private var byokCacheLoaded: Boolean = false
+
+    @Volatile
     private var firestoreUsageManager: UsageQuotaManager? = null
 
     @Volatile
@@ -100,7 +106,11 @@ object AiQuotaManager {
     val quotaState: StateFlow<AiQuotaSnapshot> = _quotaState.asStateFlow()
 
     fun init(context: Context) {
-        appContext = context.applicationContext
+        synchronized(this) {
+            appContext = context.applicationContext
+            cachedByokKey = null
+            byokCacheLoaded = false
+        }
         refreshSnapshot()
     }
 
@@ -203,8 +213,12 @@ object AiQuotaManager {
         val trimmed = rawKey.trim()
         if (trimmed.length < 20 || trimmed.contains(" ")) return false
         val p = prefs() ?: return false
-        val encrypted = VaultCryptoUtil.encryptRawJson(trimmed, localDevicePassphrase())
+        val encrypted = runCatching {
+            VaultCryptoUtil.encryptRawJson(trimmed, localDevicePassphrase())
+        }.getOrNull() ?: return false
         p.edit().putString(KEY_BYOK_ENCRYPTED, encrypted).apply()
+        cachedByokKey = trimmed
+        byokCacheLoaded = true
         dedupCache.clear()
         refreshSnapshot()
         return true
@@ -213,13 +227,24 @@ object AiQuotaManager {
     @Synchronized
     fun clearByokKey() {
         prefs()?.edit()?.remove(KEY_BYOK_ENCRYPTED)?.apply()
+        cachedByokKey = null
+        byokCacheLoaded = true
         dedupCache.clear()
         refreshSnapshot()
     }
 
+    @Synchronized
     private fun readByokKey(): String? {
-        val enc = prefs()?.getString(KEY_BYOK_ENCRYPTED, null) ?: return null
-        return VaultCryptoUtil.decryptRawJson(enc, localDevicePassphrase()).getOrNull()
+        if (byokCacheLoaded) return cachedByokKey
+        val enc = prefs()?.getString(KEY_BYOK_ENCRYPTED, null)
+        val decrypted = if (enc != null) {
+            VaultCryptoUtil.decryptRawJson(enc, localDevicePassphrase()).getOrNull()
+        } else {
+            null
+        }
+        cachedByokKey = decrypted
+        byokCacheLoaded = true
+        return decrypted
     }
 
     private fun localDevicePassphrase(): String {
@@ -236,7 +261,7 @@ object AiQuotaManager {
         val uid = boundUserId
         val scope = boundScope
         if (mgr != null && !uid.isNullOrBlank() && scope != null) {
-            kotlinx.coroutines.CoroutineScope(scope.coroutineContext).launchSafe {
+            scope.launchSafe {
                 mgr.setEcoLiteMode(uid, enabled)
             }
         }
@@ -275,10 +300,13 @@ object AiQuotaManager {
         val mgr = firestoreUsageManager
         val uid = boundUserId
         if (mgr != null && !uid.isNullOrBlank()) {
+            val beforeTotal = refreshSnapshot().totalUsedToday
             val remoteResult = mgr.tryAcquireCredit(uid, feature, isByok)
             if (remoteResult.isSuccess) {
                 val allowed = remoteResult.getOrDefault(false)
-                if (allowed) {
+                // Only increment local mirror if the real-time Firestore snapshot listener
+                // has not already pushed the incremented count into SharedPreferences.
+                if (allowed && refreshSnapshot().totalUsedToday == beforeTotal) {
                     tryAcquireCreditLocalOnly(feature, isByok)
                 }
                 return allowed

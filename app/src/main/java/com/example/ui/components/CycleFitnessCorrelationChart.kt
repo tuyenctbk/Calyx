@@ -105,7 +105,7 @@ fun CycleFitnessCorrelationChart(
     var showExplanation by remember { mutableStateOf(false) }
 
     val phases = listOf(
-        Triple(CyclePhase.MENSTRUAL, stringResource(R.string.flow_medium), PhaseMenstrualColor),
+        Triple(CyclePhase.MENSTRUAL, stringResource(R.string.phase_menstrual), PhaseMenstrualColor),
         Triple(CyclePhase.FOLLICULAR, stringResource(R.string.phase_follicular), PhaseFollicularColor),
         Triple(CyclePhase.OVULATORY, stringResource(R.string.phase_ovulatory), PhaseOvulatoryColor),
         Triple(CyclePhase.LUTEAL, stringResource(R.string.phase_luteal), PhaseLutealColor)

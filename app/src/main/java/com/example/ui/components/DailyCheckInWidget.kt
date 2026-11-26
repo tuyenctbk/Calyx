@@ -64,6 +64,7 @@ import com.example.util.HapticUtil
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -74,7 +75,6 @@ fun DailyCheckInWidget(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val todayDate = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val primaryColor = MaterialTheme.colorScheme.primary
 
     var selectedMood by remember(todayLog) {
@@ -244,7 +244,7 @@ fun DailyCheckInWidget(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("ENERGY", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = primaryColor)
                             }
-                            Text("${energyLevel.toInt()}/10", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = primaryColor)
+                            Text("${energyLevel.roundToInt()}/10", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = primaryColor)
                         }
                         Slider(
                             value = energyLevel,
@@ -277,16 +277,17 @@ fun DailyCheckInWidget(
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text("PAIN", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = CalyxRose)
                             }
+                            val painInt = painLevel.roundToInt()
                             Text(
-                                text = when (painLevel.toInt()) {
+                                text = when (painInt) {
                                     0 -> "0 None"
-                                    in 1..3 -> "${painLevel.toInt()} Mild"
-                                    in 4..6 -> "${painLevel.toInt()} Mod"
-                                    else -> "${painLevel.toInt()} Sev"
+                                    in 1..3 -> "$painInt Mild"
+                                    in 4..6 -> "$painInt Mod"
+                                    else -> "$painInt Sev"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (painLevel.toInt() > 3) CalyxRose else primaryColor
+                                color = if (painInt > 3) CalyxRose else primaryColor
                             )
                         }
                         Slider(
@@ -437,14 +438,15 @@ fun DailyCheckInWidget(
             Button(
                 onClick = {
                     HapticUtil.performHeartbeat(context)
-                    val existing = todayLog ?: CycleLogEntity(date = todayDate)
+                    val activeDate = todayLog?.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                    val existing = todayLog ?: CycleLogEntity(date = activeDate)
                     val updated = existing.copy(
-                        date = todayDate,
+                        date = activeDate,
                         timestamp = System.currentTimeMillis(),
                         phase = currentPhase.name,
                         mood = selectedMood,
-                        energyLevel = energyLevel.toInt(),
-                        painLevel = painLevel.toInt(),
+                        energyLevel = energyLevel.roundToInt().coerceIn(1, 10),
+                        painLevel = painLevel.roundToInt().coerceIn(0, 10),
                         sleepQuality = sleepQuality,
                         symptoms = selectedSymptoms.joinToString(", ")
                     )

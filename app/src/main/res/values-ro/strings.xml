@@ -66,7 +66,7 @@
     <string name="dark_mode">Mod Întunecat Botanic</string>
     <string name="notifications">Notificări Hormonale Zilnice</string>
     <string name="decoy_pin_mode">PIN Meteo Capcană</string>
-    <string name="recovery_phrase">Frază de Recuperare de 12 Cuvinte</string>
+    <string name="recovery_phrase">Frază de Recuperare de 24 Cuvinte</string>
     <string name="erase_data">Șterge Toate Datele</string>
     <string name="cloud_backup">Copie de Rezervă Criptată în Cloud</string>
     <string name="cancel">Anulează</string>

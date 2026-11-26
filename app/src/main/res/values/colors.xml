@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="calyx_splash_bg">#FF0B2617</color>
+    <color name="calyx_splash_bg">#FF0A2C1B</color>
     <color name="calyx_dark_bg">#FF0C1410</color>
     <color name="calyx_primary">#FF88A795</color>
     <color name="calyx_secondary">#FF52B788</color>

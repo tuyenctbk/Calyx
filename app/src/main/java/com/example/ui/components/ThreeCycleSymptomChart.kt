@@ -63,6 +63,7 @@ import com.example.ui.theme.CalyxTertiary
 import com.example.util.CycleCalculator
 import com.example.util.HapticUtil
 import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class SymptomMetricType(val label: String, val unit: String, val maxVal: Float) {
     ENERGY("Energy", "1–10", 10f),
@@ -101,8 +102,14 @@ fun ThreeCycleSymptomChart(
         }
     }
 
-    var selectedIndex by remember(metricPoints.size, selectedMetric) {
-        mutableIntStateOf((metricPoints.size - 1).coerceAtLeast(0))
+    // Split up to 3 cycle-sized slices for multi-cycle comparison when user has > 28 entries
+    val currentSeries = remember(metricPoints) { metricPoints.takeLast(28) }
+    val previousSeries = remember(metricPoints) {
+        if (metricPoints.size > 28) metricPoints.dropLast(28).takeLast(28) else emptyList()
+    }
+
+    var selectedIndex by remember(currentSeries.size, selectedMetric) {
+        mutableIntStateOf((currentSeries.size - 1).coerceAtLeast(0))
     }
 
     val lineAccentColor = when (selectedMetric) {
@@ -112,12 +119,6 @@ fun ThreeCycleSymptomChart(
         SymptomMetricType.PAIN -> CalyxRose
     }
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
-
-    // Split up to 3 cycle-sized slices for multi-cycle comparison when user has > 28 entries
-    val currentSeries = remember(metricPoints) { metricPoints.takeLast(28) }
-    val previousSeries = remember(metricPoints) {
-        if (metricPoints.size > 28) metricPoints.dropLast(28).takeLast(28) else emptyList()
-    }
 
     val takeawayText = remember(metricPoints, selectedMetric) {
         if (metricPoints.isEmpty()) {
@@ -133,7 +134,7 @@ fun ThreeCycleSymptomChart(
                 SymptomMetricType.MOOD ->
                     "Mean mood score is ${String.format(Locale.US, "%.1f", avg)}/5 across ${metricPoints.size} days (most elevated during $topPhase)."
                 SymptomMetricType.SLEEP_QUALITY ->
-                    "Mean sleep quality is ${String.format(Locale.US, "%.1f", avg)}/5 (${CycleCalculator.sleepQualityLabel(avg.toInt().coerceIn(1, 5))}); lowest rest logged during $lowPhase."
+                    "Mean sleep quality is ${String.format(Locale.US, "%.1f", avg)}/5 (${CycleCalculator.sleepQualityLabel(avg.roundToInt().coerceIn(1, 5))}); lowest rest logged during $lowPhase."
                 SymptomMetricType.PAIN ->
                     "Mean pain score is ${String.format(Locale.US, "%.1f", avg)}/10 across ${metricPoints.size} days (peak sensitivity in $topPhase phase)."
             }

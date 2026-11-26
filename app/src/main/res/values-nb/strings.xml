@@ -66,7 +66,7 @@
     <string name="dark_mode">Botanisk Mørk Modus</string>
     <string name="notifications">Daglige Hormonvarsler</string>
     <string name="decoy_pin_mode">Villedende Vær-PIN</string>
-    <string name="recovery_phrase">12-ords Gjenopprettingsfrase</string>
+    <string name="recovery_phrase">24-ords Gjenopprettingsfrase</string>
     <string name="erase_data">Slett Alle Data</string>
     <string name="cloud_backup">Kryptert Sikkerhetskopi i Skyen</string>
     <string name="cancel">Avbryt</string>

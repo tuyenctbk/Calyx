@@ -125,18 +125,27 @@ fun CycleCalendarSheet(
         set
     }
 
-    val fertileDates = remember(latestPeriod, cycleSnapshot) {
+    val fertileDates = remember(latestPeriod, cycleSnapshot, todayIso) {
         val set = mutableSetOf<String>()
-        val start = latestPeriod?.let { runCatching { isoFormat.parse(it.startDate) }.getOrNull() }
-        if (start != null) {
-            // Mark fertile windows across current and next predicted cycle
-            for (cycleOffset in 0..1) {
-                for (day in cycleSnapshot.fertileWindowStartDay..cycleSnapshot.fertileWindowEndDay) {
-                    val cal = Calendar.getInstance().apply {
-                        time = start
-                        add(Calendar.DAY_OF_YEAR, (cycleOffset * cycleSnapshot.averageCycleLength) + (day - 1))
+        if (cycleSnapshot.hasRecordedPeriods) {
+            // Anchor to the start of the active cycle so fertile windows always reflect
+            // the current and next cycle even when latestPeriod was recorded months ago.
+            val currentCycleStart = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_YEAR, -(cycleSnapshot.currentCycleDay - 1))
+            }.time
+            val anchors = buildList {
+                add(currentCycleStart)
+                latestPeriod?.let { runCatching { isoFormat.parse(it.startDate) }.getOrNull() }?.let { add(it) }
+            }
+            anchors.forEach { anchor ->
+                for (cycleOffset in 0..1) {
+                    for (day in cycleSnapshot.fertileWindowStartDay..cycleSnapshot.fertileWindowEndDay) {
+                        val cal = Calendar.getInstance().apply {
+                            time = anchor
+                            add(Calendar.DAY_OF_YEAR, (cycleOffset * cycleSnapshot.averageCycleLength) + (day - 1))
+                        }
+                        set.add(isoFormat.format(cal.time))
                     }
-                    set.add(isoFormat.format(cal.time))
                 }
             }
         }

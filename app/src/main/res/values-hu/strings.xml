@@ -66,7 +66,7 @@
     <string name="dark_mode">Botanikus Sötét Mód</string>
     <string name="notifications">Napi hormonális értesítések</string>
     <string name="decoy_pin_mode">Álcázott időjárás-PIN</string>
-    <string name="recovery_phrase">12 szavas helyreállítási kulcsmondat</string>
+    <string name="recovery_phrase">24 szavas helyreállítási kulcsmondat</string>
     <string name="erase_data">Minden adat törlése</string>
     <string name="cloud_backup">Titkosított felhőalapú biztonsági mentés</string>
     <string name="cancel">Mégse</string>

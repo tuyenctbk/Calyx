@@ -66,7 +66,7 @@
     <string name="dark_mode">Ботаническая темная тема</string>
     <string name="notifications">Ежедневные гормональные уведомления</string>
     <string name="decoy_pin_mode">Ложный PIN погоды</string>
-    <string name="recovery_phrase">Сид-фраза из 12 слов</string>
+    <string name="recovery_phrase">Сид-фраза из 24 слов</string>
     <string name="erase_data">Стереть все данные</string>
     <string name="cloud_backup">Зашифрованный бэкап в облако</string>
     <string name="cancel">Отмена</string>

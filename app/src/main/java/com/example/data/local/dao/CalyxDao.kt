@@ -47,6 +47,9 @@ interface CalyxDao {
     @Query("SELECT * FROM cycle_periods ORDER BY startDate DESC LIMIT 12")
     suspend fun getRecentPeriodsDirect(): List<CyclePeriodEntity>
 
+    @Query("SELECT * FROM cycle_periods ORDER BY startDate DESC")
+    suspend fun getAllPeriodsDirect(): List<CyclePeriodEntity>
+
     @Query("SELECT * FROM security_settings WHERE id = 1 LIMIT 1")
     fun getSecuritySettings(): Flow<SecurityEntity?>
 

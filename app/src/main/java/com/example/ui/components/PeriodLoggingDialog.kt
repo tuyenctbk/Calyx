@@ -57,6 +57,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun PeriodLoggingDialog(
@@ -309,7 +310,7 @@ fun PeriodLoggingDialog(
 
                     Slider(
                         value = periodDurationDays.toFloat(),
-                        onValueChange = { periodDurationDays = it.toInt() },
+                        onValueChange = { periodDurationDays = it.roundToInt() },
                         valueRange = 2f..10f,
                         steps = 7,
                         colors = SliderDefaults.colors(thumbColor = CalyxRose, activeTrackColor = CalyxRose)
@@ -325,7 +326,7 @@ fun PeriodLoggingDialog(
 
                     Slider(
                         value = cycleLengthDays.toFloat(),
-                        onValueChange = { cycleLengthDays = it.toInt() },
+                        onValueChange = { cycleLengthDays = it.roundToInt() },
                         valueRange = 21f..40f,
                         steps = 18,
                         colors = SliderDefaults.colors(thumbColor = primaryColor, activeTrackColor = primaryColor)
@@ -348,9 +349,14 @@ fun PeriodLoggingDialog(
 
                         Button(
                             onClick = {
-                                val parsedStart = runCatching { sdf.parse(startDateInput.trim()) }.getOrNull()
-                                if (parsedStart == null || !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(startDateInput.trim())) {
+                                val trimmedDate = startDateInput.trim()
+                                val parsedStart = runCatching { sdf.parse(trimmedDate) }.getOrNull()
+                                if (parsedStart == null || !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(trimmedDate)) {
                                     dateValidationError = "Use YYYY-MM-DD format"
+                                    return@Button
+                                }
+                                if (trimmedDate > todayStr) {
+                                    dateValidationError = "Start date cannot be in the future"
                                     return@Button
                                 }
                                 HapticUtil.performHeartbeat(context)
@@ -362,7 +368,7 @@ fun PeriodLoggingDialog(
 
                                 onSavePeriod(
                                     CyclePeriodEntity(
-                                        startDate = startDateInput.trim(),
+                                        startDate = trimmedDate,
                                         endDate = calculatedEndDate,
                                         cycleLengthDays = cycleLengthDays,
                                         periodLengthDays = periodDurationDays

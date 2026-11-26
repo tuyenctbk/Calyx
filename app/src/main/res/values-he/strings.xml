@@ -66,7 +66,7 @@
     <string name="dark_mode">מצב כהה בוטני</string>
     <string name="notifications">התראות הורמונליות יומיות</string>
     <string name="decoy_pin_mode">קוד מזג אוויר מדומה</string>
-    <string name="recovery_phrase">ביטוי שחזור בן 12 מילים</string>
+    <string name="recovery_phrase">ביטוי שחזור בן 24 מילים</string>
     <string name="erase_data">מחיקת כל הנתונים</string>
     <string name="cloud_backup">גיבוי ענן מוצפן</string>
     <string name="cancel">ביטול</string>

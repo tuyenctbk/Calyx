@@ -80,6 +80,7 @@ import com.example.util.HapticUtil
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 enum class MucusType(val label: String, val description: String) {
     DRY("Dry / None", "Low fertility window"),
@@ -93,6 +94,7 @@ enum class MucusType(val label: String, val description: String) {
 fun LogSymptomScreen(
     targetDate: String? = null,
     existingLog: CycleLogEntity? = null,
+    existingMucus: String = "",
     defaultPhase: CyclePhase = CyclePhase.FOLLICULAR,
     customTags: List<String> = emptyList(),
     onAddCustomTag: (String) -> Unit = {},
@@ -117,7 +119,12 @@ fun LogSymptomScreen(
         val parsed = existingLog?.flow?.let { runCatching { FlowIntensity.valueOf(it) }.getOrNull() }
         mutableStateOf(parsed ?: FlowIntensity.NONE)
     }
-    var selectedMucus by remember { mutableStateOf(MucusType.CREAMY) }
+    var selectedMucus by remember(existingMucus, existingLog) {
+        val matched = MucusType.entries.firstOrNull {
+            it.label.equals(existingMucus, ignoreCase = true) || it.name.equals(existingMucus, ignoreCase = true)
+        }
+        mutableStateOf(matched ?: MucusType.CREAMY)
+    }
     var selectedMood by remember(existingLog) {
         mutableStateOf(existingLog?.mood?.ifBlank { "Calm & Grounded" } ?: "Calm & Grounded")
     }
@@ -229,16 +236,16 @@ fun LogSymptomScreen(
                             phase = selectedPhase.name,
                             flow = selectedFlow.name,
                             bbt = if (logBbt) String.format(Locale.US, "%.2f", bbtTemp).toFloat() else 0f,
-                            hrv = if (logHrv) hrvValue.toInt() else 0,
+                            hrv = if (logHrv) hrvValue.roundToInt() else 0,
                             sleepHours = String.format(Locale.US, "%.1f", sleepHours).toFloat(),
                             sleepQuality = sleepQuality,
                             mood = selectedMood,
-                            energyLevel = energyLevel.toInt(),
-                            painLevel = painLevel.toInt(),
+                            energyLevel = energyLevel.roundToInt().coerceIn(1, 10),
+                            painLevel = painLevel.roundToInt().coerceIn(0, 10),
                             symptoms = symptomList.joinToString(", "),
                             notes = notesText.trim()
                         )
-                        val customTagsSelected = selectedSymptoms.filter { tag ->
+                        val customTagsSelected = symptomList.filter { tag ->
                             customTags.any { it.equals(tag, ignoreCase = true) }
                         }
                         onSaveLog(log, selectedMucus.label, customTagsSelected.joinToString(", "))
@@ -450,7 +457,7 @@ fun LogSymptomScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("Energy Level", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                        Text("${energyLevel.toInt()} / 10", style = MaterialTheme.typography.titleSmall, color = primaryColor, fontWeight = FontWeight.Bold)
+                        Text("${energyLevel.roundToInt()} / 10", style = MaterialTheme.typography.titleSmall, color = primaryColor, fontWeight = FontWeight.Bold)
                     }
                     Slider(
                         value = energyLevel,
@@ -467,7 +474,7 @@ fun LogSymptomScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("Pelvic / Physical Pain", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                        Text("${painLevel.toInt()} / 10", style = MaterialTheme.typography.titleSmall, color = CalyxRose, fontWeight = FontWeight.Bold)
+                        Text("${painLevel.roundToInt()} / 10", style = MaterialTheme.typography.titleSmall, color = CalyxRose, fontWeight = FontWeight.Bold)
                     }
                     Slider(
                         value = painLevel,
@@ -664,7 +671,7 @@ fun LogSymptomScreen(
                         Slider(
                             value = bbtTemp,
                             onValueChange = { bbtTemp = it },
-                            valueRange = 35.8f..37.5f,
+                            valueRange = 35.5f..37.8f,
                             colors = SliderDefaults.colors(thumbColor = CalyxSecondary, activeTrackColor = CalyxSecondary)
                         )
                     }
@@ -690,7 +697,7 @@ fun LogSymptomScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text("Heart Rate Variability", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${hrvValue.toInt()} ms", style = MaterialTheme.typography.titleMedium, color = primaryColor, fontWeight = FontWeight.Bold)
+                            Text("${hrvValue.roundToInt()} ms", style = MaterialTheme.typography.titleMedium, color = primaryColor, fontWeight = FontWeight.Bold)
                         }
                         Slider(
                             value = hrvValue,
@@ -884,7 +891,7 @@ fun LogSymptomScreen(
                 )
                 Button(
                     onClick = {
-                        val cleaned = newCustomTagInput.trim()
+                        val cleaned = newCustomTagInput.trim().replace("|", "").replace(",", "").take(28)
                         if (cleaned.isNotEmpty()) {
                             HapticUtil.performHeartbeat(context)
                             onAddCustomTag(cleaned)
@@ -936,7 +943,7 @@ fun LogSymptomScreen(
                             Icon(imageVector = Icons.Default.Eco, contentDescription = "Seed Cycling", tint = CalyxSecondary)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = if (selectedPhase == CyclePhase.FOLLICULAR || selectedPhase == CyclePhase.MENSTRUAL) "Seed Cycling: Flax + Pumpkin" else "Seed Cycling: Sesame + Sunflower",
+                                text = if (selectedPhase != CyclePhase.LUTEAL) "Seed Cycling: Flax + Pumpkin" else "Seed Cycling: Sesame + Sunflower",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -998,7 +1005,7 @@ fun LogSymptomScreen(
             // Notes Input
             OutlinedTextField(
                 value = notesText,
-                onValueChange = { notesText = it },
+                onValueChange = { notesText = it.take(2000) },
                 label = { Text(stringResource(R.string.private_notes_label)) },
                 placeholder = { Text(stringResource(R.string.private_notes_placeholder)) },
                 colors = OutlinedTextFieldDefaults.colors(

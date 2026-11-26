@@ -66,7 +66,7 @@
     <string name="dark_mode">Mod Gelap Botani</string>
     <string name="notifications">Pemberitahuan Hormon Harian</string>
     <string name="decoy_pin_mode">PIN Cuaca Umpan</string>
-    <string name="recovery_phrase">Frasa Pemulihan 12 Perkataan</string>
+    <string name="recovery_phrase">Frasa Pemulihan 24 Perkataan</string>
     <string name="erase_data">Padam Semua Data</string>
     <string name="cloud_backup">Sandaran Awan Disulitkan</string>
     <string name="cancel">Batal</string>

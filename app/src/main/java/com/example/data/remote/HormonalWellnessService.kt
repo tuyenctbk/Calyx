@@ -7,6 +7,7 @@ import com.example.util.CycleCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import kotlin.math.roundToInt
 
 data class HormonalWellnessInsight(
     val phaseOverview: String,
@@ -65,7 +66,7 @@ class HormonalWellnessService {
         }
     }
 
-    private fun parseAiInsight(
+    internal fun parseAiInsight(
         aiText: String,
         currentPhase: CyclePhase,
         recentLogs: List<CycleLogEntity>
@@ -79,23 +80,59 @@ class HormonalWellnessService {
         var sleepOptimization = ""
         var keyBiomarkerAnalysis = ""
 
+        fun appendToSection(section: Int, content: String) {
+            val cleaned = content.trim()
+            if (cleaned.isEmpty()) return
+            when (section) {
+                1 -> hormonalStatus = if (hormonalStatus.isEmpty()) cleaned else "$hormonalStatus $cleaned"
+                2 -> nutritionGuidance = if (nutritionGuidance.isEmpty()) cleaned else "$nutritionGuidance\n$cleaned"
+                3 -> fitnessRecommendation = if (fitnessRecommendation.isEmpty()) cleaned else "$fitnessRecommendation $cleaned"
+                4 -> sleepOptimization = if (sleepOptimization.isEmpty()) cleaned else "$sleepOptimization $cleaned"
+                5 -> keyBiomarkerAnalysis = if (keyBiomarkerAnalysis.isEmpty()) cleaned else "$keyBiomarkerAnalysis $cleaned"
+            }
+        }
+
+        fun detectSectionHeader(rawLine: String): Pair<Int, String>? {
+            val stripped = rawLine
+                .removePrefix("###").removePrefix("##").removePrefix("#")
+                .trim()
+                .trim('*')
+                .trim()
+            val numberedMatch = Regex("^([1-5])[.)]\\s*(.*)$").find(stripped)
+            if (numberedMatch != null) {
+                val sec = numberedMatch.groupValues[1].toInt()
+                val rest = numberedMatch.groupValues[2].trim('*').trim()
+                val inlineBody = rest.substringAfter(":", missingDelimiterValue = "").trim()
+                return sec to inlineBody
+            }
+            val isHeadingStyle = rawLine.startsWith("#") ||
+                (rawLine.startsWith("**") && rawLine.endsWith("**")) ||
+                (stripped.length <= 65 && !stripped.endsWith("."))
+            if (!isHeadingStyle) return null
+            val headingPrefix = stripped.substringBefore(":").trim()
+            val inlineBody = stripped.substringAfter(":", missingDelimiterValue = "").trim()
+            val matchedSection = when {
+                headingPrefix.contains("Hormonal Status", ignoreCase = true) -> 1
+                headingPrefix.contains("Nutrition", ignoreCase = true) -> 2
+                headingPrefix.contains("Exercise", ignoreCase = true) ||
+                    headingPrefix.contains("Fitness", ignoreCase = true) -> 3
+                headingPrefix.contains("Sleep", ignoreCase = true) -> 4
+                headingPrefix.contains("Biomarker", ignoreCase = true) -> 5
+                else -> null
+            }
+            return matchedSection?.let { it to inlineBody }
+        }
+
         var currentSection = 0
         for (line in lines) {
-            when {
-                line.contains("Hormonal Status", ignoreCase = true) || line.startsWith("1.") -> currentSection = 1
-                line.contains("Nutrition", ignoreCase = true) || line.startsWith("2.") -> currentSection = 2
-                line.contains("Exercise", ignoreCase = true) || line.contains("Fitness", ignoreCase = true) || line.startsWith("3.") -> currentSection = 3
-                line.contains("Sleep", ignoreCase = true) || line.startsWith("4.") -> currentSection = 4
-                line.contains("Biomarker", ignoreCase = true) || line.startsWith("5.") -> currentSection = 5
-                else -> {
-                    when (currentSection) {
-                        1 -> hormonalStatus = if (hormonalStatus.isEmpty()) line else "$hormonalStatus $line"
-                        2 -> nutritionGuidance = if (nutritionGuidance.isEmpty()) line else "$nutritionGuidance\n$line"
-                        3 -> fitnessRecommendation = if (fitnessRecommendation.isEmpty()) line else "$fitnessRecommendation $line"
-                        4 -> sleepOptimization = if (sleepOptimization.isEmpty()) line else "$sleepOptimization $line"
-                        5 -> keyBiomarkerAnalysis = if (keyBiomarkerAnalysis.isEmpty()) line else "$keyBiomarkerAnalysis $line"
-                    }
+            val headerMatch = detectSectionHeader(line)
+            if (headerMatch != null) {
+                currentSection = headerMatch.first
+                if (headerMatch.second.isNotEmpty()) {
+                    appendToSection(currentSection, headerMatch.second)
                 }
+            } else {
+                appendToSection(currentSection, line)
             }
         }
 
@@ -128,7 +165,7 @@ class HormonalWellnessService {
             if (validQualities.isNotEmpty()) {
                 if (isNotEmpty()) append(" • ")
                 val avgQ = validQualities.average()
-                append("Quality ${String.format(Locale.US, "%.1f", avgQ)}/5 (${CycleCalculator.sleepQualityLabel(avgQ.toInt().coerceIn(1, 5))})")
+                append("Quality ${String.format(Locale.US, "%.1f", avgQ)}/5 (${CycleCalculator.sleepQualityLabel(avgQ.roundToInt().coerceIn(1, 5))})")
             }
         }.ifEmpty { "Log BBT, HRV, and sleep quality daily to personalize your biomarker correlations." }
 

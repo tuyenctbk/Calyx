@@ -11,6 +11,7 @@ import com.example.data.remote.AiQuotaManager
 import com.example.data.remote.AiQuotaSnapshot
 import com.example.data.remote.AiTier
 import com.example.data.remote.GeminiClient
+import com.example.data.remote.HormonalWellnessService
 import com.example.data.remote.UsageQuotaManager
 import com.example.ui.components.QuotaBannerTone
 import com.example.ui.components.PhaseAdvicePillar
@@ -568,5 +569,84 @@ class CycleCalculatorTest {
         assertTrue(lutealModel.transitionBanner.contains("begin phase prep"))
         assertTrue(lutealModel.fitness.actionItems.any { it.contains("Zone 2", ignoreCase = true) })
         assertTrue(lutealModel.nutrition.footerCallout.contains("Sesame + Sunflower"))
+    }
+
+    @Test
+    fun `daysBetweenMidnightMillis handles spring forward and fall back DST transitions without drift`() {
+        val base = 1_700_000_000_000L
+        val springForward23Hours = base + (23L * 60L * 60L * 1000L)
+        val fallBack25Hours = base + (25L * 60L * 60L * 1000L)
+        val exactDay = base + (24L * 60L * 60L * 1000L)
+
+        assertEquals(1, CycleCalculator.daysBetweenMidnightMillis(base, springForward23Hours))
+        assertEquals(1, CycleCalculator.daysBetweenMidnightMillis(base, fallBack25Hours))
+        assertEquals(1, CycleCalculator.daysBetweenMidnightMillis(base, exactDay))
+        assertEquals(0, CycleCalculator.daysBetweenMidnightMillis(base, base))
+    }
+
+    @Test
+    fun `cycleDayAndPhaseForDate accurately computes retrospective dates and ignores future period anchors`() {
+        val periods = listOf(
+            CyclePeriodEntity(startDate = "2026-11-01", endDate = "2026-11-05", cycleLengthDays = 28, periodLengthDays = 5),
+            CyclePeriodEntity(startDate = "2099-01-01", endDate = "2099-01-05", cycleLengthDays = 28, periodLengthDays = 5)
+        )
+
+        val (day3, phase3) = CycleCalculator.cycleDayAndPhaseForDate("2026-11-03", periods)
+        assertEquals(3, day3)
+        assertEquals(CyclePhase.MENSTRUAL, phase3)
+
+        val (day10, phase10) = CycleCalculator.cycleDayAndPhaseForDate("2026-11-10", periods)
+        assertEquals(10, day10)
+        assertEquals(CyclePhase.FOLLICULAR, phase10)
+
+        val (day14, phase14) = CycleCalculator.cycleDayAndPhaseForDate("2026-11-14", periods)
+        assertEquals(14, day14)
+        assertEquals(CyclePhase.OVULATORY, phase14)
+
+        val (day22, phase22) = CycleCalculator.cycleDayAndPhaseForDate("2026-11-22", periods)
+        assertEquals(22, day22)
+        assertEquals(CyclePhase.LUTEAL, phase22)
+
+        // Prediction engine must anchor on 2026-11-01 rather than the future 2099-01-01 entry
+        val pred = CyclePredictionEngine.predict(emptyList(), periods, referenceDateIso = "2026-11-14")
+        assertTrue(pred.isPeriodAnchored)
+        assertEquals(14, pred.currentCycleDay)
+        assertEquals(CyclePhase.OVULATORY, pred.predictedCurrentPhase)
+    }
+
+    @Test
+    fun `wellness service parser keeps body sentences mentioning sleep or nutrition and rounds sleep quality`() {
+        val service = HormonalWellnessService()
+        val aiResponse = """
+            ### 1. Hormonal Status & Neurotransmitter Profile
+            Progesterone rises gently while supporting calm mood and deeper sleep continuity.
+            **2. Phase-Specific Nutrition:** Focus on magnesium-rich foods and complex carbs.
+            • Add sweet potatoes and oats for steady energy.
+            3. Adaptive Exercise & Adrenal Load
+            Moderate Zone 2 cardio complements your nutrition plan without spiking cortisol.
+            4. Sleep Architecture & Restorative Recovery
+            Keep the bedroom cool below 19°C to protect REM sleep.
+            5. Key Biomarker Correlation
+            Your BBT shift confirms healthy post-ovulatory thermogenesis.
+        """.trimIndent()
+
+        val parsed = service.parseAiInsight(aiResponse, CyclePhase.LUTEAL, emptyList())
+        assertTrue(parsed.hormonalStatus.contains("deeper sleep continuity"))
+        assertTrue(parsed.nutritionGuidance.contains("magnesium-rich foods"))
+        assertTrue(parsed.nutritionGuidance.contains("sweet potatoes"))
+        assertTrue(parsed.fitnessRecommendation.contains("complements your nutrition plan"))
+        assertTrue(parsed.sleepOptimization.contains("19°C"))
+        assertTrue(parsed.keyBiomarkerAnalysis.contains("thermogenesis"))
+
+        // Average sleep quality 4.8 should round to 5 (Restorative), not truncate to 4 (Good)
+        val logs = listOf(
+            CycleLogEntity(date = "2026-11-20", sleepQuality = 5),
+            CycleLogEntity(date = "2026-11-21", sleepQuality = 5),
+            CycleLogEntity(date = "2026-11-22", sleepQuality = 5),
+            CycleLogEntity(date = "2026-11-23", sleepQuality = 5),
+            CycleLogEntity(date = "2026-11-24", sleepQuality = 4)
+        )
+        val offline = service.getOfflineInsight(CyclePhase.FOLLICULAR, logs)
+        assertTrue(offline.keyBiomarkerAnalysis.contains("4.8/5 (Restorative)"))
     }
 }

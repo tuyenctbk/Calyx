@@ -66,7 +66,7 @@
     <string name="dark_mode">Botaniczny Tryb Ciemny</string>
     <string name="notifications">Codzienne Powiadomienia Hormonalne</string>
     <string name="decoy_pin_mode">Mylący Kod PIN Pogody</string>
-    <string name="recovery_phrase">12-wyrazowa Fraza Odzyskiwania</string>
+    <string name="recovery_phrase">24-wyrazowa Fraza Odzyskiwania</string>
     <string name="erase_data">Usuń Wszystkie Dane</string>
     <string name="cloud_backup">Zaszyfrowana Kopia w Chmurze</string>
     <string name="cancel">Anuluj</string>

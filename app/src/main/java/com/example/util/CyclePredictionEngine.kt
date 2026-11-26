@@ -47,7 +47,10 @@ data class CyclePredictionResult(
  */
 object CyclePredictionEngine {
 
-    private const val DAY_MS = 86_400_000L
+    private const val DAY_MS_DOUBLE = 86_400_000.0
+
+    private fun daysBetween(startMidnightMs: Long, endMidnightMs: Long): Int =
+        ((endMidnightMs - startMidnightMs) / DAY_MS_DOUBLE).roundToInt()
 
     private val menstrualKeywords = listOf("period", "flow", "cramp", "bleed", "menstrual", "spotting")
     private val ovulatoryKeywords = listOf("ovulat", "peak", "radiant", "egg-white", "libido")
@@ -127,13 +130,13 @@ object CyclePredictionEngine {
         val troughClusterStartsMs = mutableListOf<Long>()
         for (ms in troughDatesMs) {
             val prev = troughClusterStartsMs.lastOrNull()
-            if (prev == null || ((ms - prev) / DAY_MS) > 5L) {
+            if (prev == null || daysBetween(prev, ms) > 5) {
                 troughClusterStartsMs.add(ms)
             }
         }
 
         val symptomCycleGaps = troughClusterStartsMs
-            .zipWithNext { a, b -> ((b - a) / DAY_MS).toInt() }
+            .zipWithNext { a, b -> daysBetween(a, b) }
             .filter { it in 21..40 }
 
         val symptomInferredLength = if (symptomCycleGaps.isNotEmpty()) {
@@ -173,7 +176,7 @@ object CyclePredictionEngine {
 
         // 4. Analyze trailing 14 days of CycleSymptom records for phase signature & slope
         val recent14 = validSymptomsAsc
-            .filter { (_, ms) -> ((todayMidnight - ms) / DAY_MS) in 0L..13L }
+            .filter { (_, ms) -> daysBetween(ms, todayMidnight) in 0..13 }
             .map { it.first }
         val recentWindow = recent14.takeLast(3)
         val priorWindow = if (recent14.size > 3) recent14.dropLast(3).takeLast(4) else emptyList()
@@ -207,12 +210,15 @@ object CyclePredictionEngine {
         } else null
 
         if (validSymptomsAsc.isNotEmpty()) {
-            val count30 = validSymptomsAsc.count { (_, ms) -> ((todayMidnight - ms) / DAY_MS) in 0L..29L }
+            val count30 = validSymptomsAsc.count { (_, ms) -> daysBetween(ms, todayMidnight) in 0..29 }
             signals.add("Analyzed $count30 CycleSymptom check-in(s) in past 30 days")
         }
 
         // 5. Anchor current cycle day & phase
-        val latestPeriod = sortedPeriodsAsc.lastOrNull()
+        val latestPeriod = sortedPeriodsAsc.lastOrNull { p ->
+            val ms = parseMidnight(p.startDate)
+            ms != null && ms <= todayMidnight
+        }
         val latestPeriodMs = latestPeriod?.let { parseMidnight(it.startDate) }
         val isPeriodAnchored = latestPeriodMs != null && latestPeriodMs <= todayMidnight
 
@@ -222,12 +228,12 @@ object CyclePredictionEngine {
 
         val currentCycleDay: Int = when {
             isPeriodAnchored -> {
-                val diff = ((todayMidnight - latestPeriodMs!!) / DAY_MS).toInt().coerceAtLeast(0)
+                val diff = daysBetween(latestPeriodMs!!, todayMidnight).coerceAtLeast(0)
                 (diff % estCycleLength) + 1
             }
             troughClusterStartsMs.isNotEmpty() -> {
                 val latestTroughMs = troughClusterStartsMs.last()
-                val diff = ((todayMidnight - latestTroughMs) / DAY_MS).toInt().coerceAtLeast(0)
+                val diff = daysBetween(latestTroughMs, todayMidnight).coerceAtLeast(0)
                 (diff % estCycleLength) + 1
             }
             symptomSuggestedPhase != null -> {
@@ -286,7 +292,7 @@ object CyclePredictionEngine {
         val (nextPeriodIso, nextPeriodFormatted) = addDaysFormatted(todayMidnight, adjustedDaysUntilPeriod)
 
         // 8. Deterministic Confidence Scoring (35..96)
-        val countLast30 = validSymptomsAsc.count { (_, ms) -> ((todayMidnight - ms) / DAY_MS) in 0L..29L }
+        val countLast30 = validSymptomsAsc.count { (_, ms) -> daysBetween(ms, todayMidnight) in 0..29 }
         var confidence = 38
         confidence += (countLast30 * 2).coerceAtMost(32)
         confidence += (sortedPeriodsAsc.size * 7).coerceAtMost(21)

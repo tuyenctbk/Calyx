@@ -66,7 +66,7 @@
     <string name="dark_mode">प्राकृतिक डार्क मोड</string>
     <string name="notifications">दैनिक हार्मोनल सूचनाएं</string>
     <string name="decoy_pin_mode">छद्म मौसम पिन</string>
-    <string name="recovery_phrase">12 शब्दों का पुनर्प्राप्ति वाक्यांश</string>
+    <string name="recovery_phrase">24 शब्दों का पुनर्प्राप्ति वाक्यांश</string>
     <string name="erase_data">सभी डेटा मिटाएं</string>
     <string name="cloud_backup">एन्क्रिप्टेड क्लाउड बैकअप</string>
     <string name="cancel">रद्द करें</string>

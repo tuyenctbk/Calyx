@@ -66,7 +66,7 @@
     <string name="dark_mode">Botaniskt Mörkt Läge</string>
     <string name="notifications">Dagliga Hormonella Aviseringar</string>
     <string name="decoy_pin_mode">Vilseledande Väder-PIN</string>
-    <string name="recovery_phrase">12-ord Återställningsfras</string>
+    <string name="recovery_phrase">24-ord Återställningsfras</string>
     <string name="erase_data">Radera All Data</string>
     <string name="cloud_backup">Krypterad Molnsäkerhetskopia</string>
     <string name="cancel">Avbryt</string>

@@ -86,7 +86,7 @@
     <string name="dark_mode">Botanical Dark Mode</string>
     <string name="notifications">Daily Hormonal Notifications</string>
     <string name="decoy_pin_mode">Decoy Weather PIN</string>
-    <string name="recovery_phrase">12-Word Recovery Phrase</string>
+    <string name="recovery_phrase">24-Word Recovery Phrase</string>
     <string name="erase_data">Erase All Data</string>
     <string name="cloud_backup">Encrypted Cloud Backup</string>
     <string name="cancel">Cancel</string>
@@ -325,7 +325,7 @@
     <!-- Haven &amp; Auth -->
     <string name="haven_ai_byok_title">Bring Your Own Gemini API Key (BYOK)</string>
     <string name="haven_byok_active_desc">Custom API key active. Unlimited requests routed directly with your key.</string>
-    <string name="haven_byok_free_desc">Using Calyx Free Tier quota (25 daily requests). Set your own Gemini key for unlimited analysis.</string>
+    <string name="haven_byok_free_desc">Using Calyx Free Tier quota (10 daily requests). Set your own Gemini key for unlimited analysis.</string>
     <string name="haven_byok_local_desc">Local deterministic insights active. Add a Gemini API key to enable AI endocrine guidance.</string>
     <string name="haven_byok_input_label">Google AI Studio API Key</string>
     <string name="haven_byok_input_placeholder">AIzaSy...</string>

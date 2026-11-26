@@ -41,8 +41,8 @@ class CalyxRepository(
     suspend fun insertLog(
         log: CycleLogEntity,
         cycleDay: Int = 1,
-        cervicalMucus: String = "",
-        customTags: String = ""
+        cervicalMucus: String? = null,
+        customTags: String? = null
     ) {
         dao.insertLog(log)
         val moodScore = CycleCalculator.moodToScore(log.mood)
@@ -67,7 +67,7 @@ class CalyxRepository(
                 flowIntensity = log.flow,
                 bbt = log.bbt,
                 hrv = log.hrv,
-                cervicalMucus = cervicalMucus.ifEmpty { existing?.cervicalMucus ?: "" },
+                cervicalMucus = cervicalMucus ?: existing?.cervicalMucus ?: "",
                 digestiveSymptoms = existing?.digestiveSymptoms ?: "",
                 stressLevel = existing?.stressLevel ?: 2,
                 notes = log.notes,
@@ -85,7 +85,7 @@ class CalyxRepository(
                 energy = normalizedEnergy,
                 sleepQuality = if (log.sleepQuality in 1..5) normalizedSleepQuality else (existing?.sleepQuality ?: 3),
                 notes = log.notes,
-                customTags = customTags.ifEmpty { existing?.customTags ?: "" }
+                customTags = customTags ?: existing?.customTags ?: ""
             )
             csDao.insertCycleSymptom(entry)
         }
@@ -122,6 +122,24 @@ class CalyxRepository(
         val mappedEnergy10 = (validated.energy * 2).coerceIn(1, 10)
 
         val existingCycleLog = dao.getLogForDate(validated.date)
+        val previousCustomTagSet = existing?.customTags.orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { it.lowercase() }
+            .toSet()
+        val newCustomParts = validated.customTags
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        val existingNonRemovedParts = existingCycleLog?.symptoms.orEmpty()
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && it.lowercase() !in previousCustomTagSet }
+        val mergedSymptoms = (existingNonRemovedParts + newCustomParts)
+            .distinctBy { it.lowercase() }
+            .joinToString(", ")
+
         val mergedLog = (existingCycleLog ?: CycleLogEntity(
             date = validated.date,
             phase = defaultPhase
@@ -130,15 +148,7 @@ class CalyxRepository(
             mood = moodLabel,
             energyLevel = mappedEnergy10,
             sleepQuality = validated.sleepQuality,
-            symptoms = if (validated.customTags.isNotBlank()) {
-                val existingParts = existingCycleLog?.symptoms.orEmpty()
-                    .split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                val newParts = validated.customTags
-                    .split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                (existingParts + newParts).distinct().joinToString(", ")
-            } else {
-                existingCycleLog?.symptoms.orEmpty()
-            },
+            symptoms = mergedSymptoms,
             notes = validated.notes
         )
         dao.insertLog(mergedLog)
@@ -176,7 +186,14 @@ class CalyxRepository(
     fun getSymptomLogsInRange(startDate: String, endDate: String): Flow<List<DailySymptomLogEntity>> =
         symptomDao?.getSymptomLogsInRange(startDate, endDate) ?: flowOf(emptyList())
 
-    suspend fun insertPeriod(period: CyclePeriodEntity) = dao.insertPeriod(period)
+    suspend fun insertPeriod(period: CyclePeriodEntity) {
+        val targetId = if (period.id != 0L) {
+            period.id
+        } else {
+            dao.getAllPeriodsDirect().firstOrNull { it.startDate == period.startDate }?.id ?: 0L
+        }
+        dao.insertPeriod(period.copy(id = targetId))
+    }
 
     suspend fun deletePeriod(id: Long) = dao.deletePeriodById(id)
 
@@ -188,20 +205,45 @@ class CalyxRepository(
         cycleSymptomDao?.deleteCycleSymptomByDate(date)
     }
 
+    suspend fun getSecuritySettingsDirect(): SecurityEntity? = dao.getSecuritySettingsDirect()
+
     suspend fun saveSecuritySettings(settings: SecurityEntity) = dao.saveSecuritySettings(settings)
 
     suspend fun restoreBackup(payload: VaultBackupPayload): Int {
         var restoredCount = 0
-        payload.periods.forEach { period ->
-            dao.insertPeriod(period.copy(id = 0L))
+        val existingPeriodsByStart = dao.getAllPeriodsDirect().associateBy { it.startDate }
+        payload.periods.distinctBy { it.startDate }.forEach { period ->
+            val existingId = existingPeriodsByStart[period.startDate]?.id ?: 0L
+            dao.insertPeriod(period.copy(id = existingId))
             restoredCount++
         }
+        val restoredLogDates = mutableSetOf<String>()
         payload.logs.forEach { log ->
             insertLog(log)
+            restoredLogDates.add(log.date)
             restoredCount++
         }
         payload.cycleSymptoms.forEach { symptom ->
-            upsertCycleSymptom(symptom)
+            if (symptom.date in restoredLogDates) {
+                // Preserve exact CycleLogEntity fields already restored for this date
+                // while storing the exact CycleSymptom record without down-sampling log data.
+                cycleSymptomDao?.let { csDao ->
+                    val existing = csDao.getCycleSymptomByDateDirect(symptom.date)
+                    csDao.insertCycleSymptom(
+                        CycleSymptom.validated(
+                            id = existing?.id ?: 0L,
+                            date = symptom.date,
+                            mood = symptom.mood,
+                            energy = symptom.energy,
+                            sleepQuality = symptom.sleepQuality,
+                            notes = symptom.notes,
+                            customTags = symptom.customTags
+                        )
+                    )
+                }
+            } else {
+                upsertCycleSymptom(symptom)
+            }
             restoredCount++
         }
         return restoredCount
@@ -227,6 +269,10 @@ class CalyxRepository(
                     lockTimeoutMinutes = 5,
                     biometricEnabled = true
                 )
+            )
+        } else if (currentSecurity.recoverySeedPhrase.isBlank()) {
+            dao.saveSecuritySettings(
+                currentSecurity.copy(recoverySeedPhrase = SeedPhraseGenerator.generate24Words())
             )
         }
     }

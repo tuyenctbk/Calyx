@@ -351,16 +351,21 @@ fun DetectiveScreen(
 
                         Button(
                             onClick = {
-                                HapticUtil.performHeartbeat(context)
-                                scope.launch {
-                                    isAnalyzing = true
-                                    val result = GeminiClient.analyzeSymptomTriggersTiered(logs, periods, cycleSymptoms)
-                                    aiAnalysisResult = result.data
-                                    lastDiagnosticTier = result.tier
-                                    aiStatusNote = result.statusNote
-                                    isAnalyzing = false
-                                    if (result.quotaExhausted || result.rateLimited) {
-                                        showQuotaSheet = true
+                                if (!isAnalyzing) {
+                                    HapticUtil.performHeartbeat(context)
+                                    scope.launch {
+                                        isAnalyzing = true
+                                        try {
+                                            val result = GeminiClient.analyzeSymptomTriggersTiered(logs, periods, cycleSymptoms)
+                                            aiAnalysisResult = result.data
+                                            lastDiagnosticTier = result.tier
+                                            aiStatusNote = result.statusNote
+                                            if (result.quotaExhausted || result.rateLimited) {
+                                                showQuotaSheet = true
+                                            }
+                                        } finally {
+                                            isAnalyzing = false
+                                        }
                                     }
                                 }
                             },
@@ -446,23 +451,32 @@ fun DetectiveScreen(
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier.clickable {
-                                    HapticUtil.performHeartbeat(context)
-                                    customQuestion = chip
-                                    scope.launch {
-                                        isAnsweringQuestion = true
-                                        val res = GeminiClient.answerUserQuestionTiered(
-                                            question = chip,
-                                            logs = logs,
-                                            recentHistory = chatTurns.toList(),
-                                            periods = periods,
-                                            cycleSymptoms = cycleSymptoms
-                                        )
-                                        chatTurns.add(DetectiveChatTurn(isUser = true, text = chip))
-                                        chatTurns.add(DetectiveChatTurn(isUser = false, text = res.data, tierBadge = res.tier.badgeLabel))
-                                        customAiAnswer = res.data
-                                        aiStatusNote = res.statusNote
-                                        isAnsweringQuestion = false
+                                modifier = Modifier.clickable(enabled = !isAnsweringQuestion) {
+                                    if (!isAnsweringQuestion) {
+                                        HapticUtil.performHeartbeat(context)
+                                        customQuestion = ""
+                                        scope.launch {
+                                            isAnsweringQuestion = true
+                                            try {
+                                                val historySnapshot = chatTurns.toList()
+                                                chatTurns.add(DetectiveChatTurn(isUser = true, text = chip))
+                                                val res = GeminiClient.answerUserQuestionTiered(
+                                                    question = chip,
+                                                    logs = logs,
+                                                    recentHistory = historySnapshot,
+                                                    periods = periods,
+                                                    cycleSymptoms = cycleSymptoms
+                                                )
+                                                chatTurns.add(DetectiveChatTurn(isUser = false, text = res.data, tierBadge = res.tier.badgeLabel))
+                                                customAiAnswer = res.data
+                                                aiStatusNote = res.statusNote
+                                                if (res.quotaExhausted || res.rateLimited) {
+                                                    showQuotaSheet = true
+                                                }
+                                            } finally {
+                                                isAnsweringQuestion = false
+                                            }
+                                        }
                                     }
                                 }
                             ) {
@@ -524,28 +538,32 @@ fun DetectiveScreen(
                         placeholder = { Text(stringResource(R.string.ask_detective_placeholder), fontSize = 13.sp) },
                         trailingIcon = {
                             IconButton(
+                                enabled = !isAnsweringQuestion,
                                 onClick = {
                                     val promptText = customQuestion.trim()
-                                    if (promptText.isNotEmpty()) {
+                                    if (promptText.isNotEmpty() && !isAnsweringQuestion) {
                                         HapticUtil.performHeartbeat(context)
                                         customQuestion = ""
                                         scope.launch {
                                             isAnsweringQuestion = true
-                                            val historySnapshot = chatTurns.toList()
-                                            chatTurns.add(DetectiveChatTurn(isUser = true, text = promptText))
-                                            val res = GeminiClient.answerUserQuestionTiered(
-                                                question = promptText,
-                                                logs = logs,
-                                                recentHistory = historySnapshot,
-                                                periods = periods,
-                                                cycleSymptoms = cycleSymptoms
-                                            )
-                                            chatTurns.add(DetectiveChatTurn(isUser = false, text = res.data, tierBadge = res.tier.badgeLabel))
-                                            customAiAnswer = res.data
-                                            aiStatusNote = res.statusNote
-                                            isAnsweringQuestion = false
-                                            if (res.quotaExhausted || res.rateLimited) {
-                                                showQuotaSheet = true
+                                            try {
+                                                val historySnapshot = chatTurns.toList()
+                                                chatTurns.add(DetectiveChatTurn(isUser = true, text = promptText))
+                                                val res = GeminiClient.answerUserQuestionTiered(
+                                                    question = promptText,
+                                                    logs = logs,
+                                                    recentHistory = historySnapshot,
+                                                    periods = periods,
+                                                    cycleSymptoms = cycleSymptoms
+                                                )
+                                                chatTurns.add(DetectiveChatTurn(isUser = false, text = res.data, tierBadge = res.tier.badgeLabel))
+                                                customAiAnswer = res.data
+                                                aiStatusNote = res.statusNote
+                                                if (res.quotaExhausted || res.rateLimited) {
+                                                    showQuotaSheet = true
+                                                }
+                                            } finally {
+                                                isAnsweringQuestion = false
                                             }
                                         }
                                     }

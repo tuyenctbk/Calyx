@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -27,6 +28,7 @@ import com.example.util.CycleSnapshot
 import com.example.util.SeedPhraseGenerator
 import com.example.util.VaultBackupPayload
 import com.example.util.VaultCryptoUtil
+import com.google.firebase.FirebaseApp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -42,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 enum class CalyxTab(val titleResId: Int, val title: String) {
@@ -111,8 +114,8 @@ data class CalyxUiState(
 
 class CalyxViewModel(
     private val repository: CalyxRepository,
-    private val usageQuotaManager: UsageQuotaManager,
-    private val firestoreSyncService: FirestoreSyncService,
+    private val usageQuotaManager: UsageQuotaManager?,
+    private val firestoreSyncService: FirestoreSyncService?,
     private val prefs: SharedPreferences,
     private val reminderBridge: CycleReminderBridge,
     private val currentUserId: String,
@@ -140,35 +143,49 @@ class CalyxViewModel(
     private var lastBackgroundedAtMs: Long = 0L
 
     /**
-     * Real-time Firestore quota stream with two-tier CancellationException / FirebaseFirestoreException unwrapping.
+     * Real-time Firestore quota stream when cloud-authenticated, or reactive local AiQuotaManager mirror offline.
      */
-    val quotaUiState: StateFlow<QuotaUiState> = usageQuotaManager.observeDailyQuota(currentUserId)
-        .map<AiQuotaSnapshot, QuotaUiState> { QuotaUiState.Success(it) }
-        .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing daily usage quota", rootError)
-            emit(QuotaUiState.Error(rootError.localizedMessage ?: "Failed to observe AI quota"))
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
-            initialValue = QuotaUiState.Loading
-        )
+    val quotaUiState: StateFlow<QuotaUiState> = if (usageQuotaManager != null && currentUserId != LOCAL_OFFLINE_USER_ID) {
+        usageQuotaManager.observeDailyQuota(currentUserId)
+            .map<AiQuotaSnapshot, QuotaUiState> { QuotaUiState.Success(it) }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val rootError = firestoreError ?: error
+                Log.w(TAG, "Error observing daily usage quota", rootError)
+                emit(QuotaUiState.Error(rootError.localizedMessage ?: "Failed to observe AI quota"))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = QuotaUiState.Loading
+            )
+    } else {
+        AiQuotaManager.quotaState
+            .map<AiQuotaSnapshot, QuotaUiState> { QuotaUiState.Success(it) }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+                initialValue = QuotaUiState.Success(AiQuotaManager.refreshSnapshot())
+            )
+    }
 
     val uiState: StateFlow<CalyxUiState>
 
     init {
-        AiQuotaManager.bindFirestoreSession(usageQuotaManager, currentUserId, viewModelScope)
+        if (usageQuotaManager != null && currentUserId != LOCAL_OFFLINE_USER_ID) {
+            AiQuotaManager.bindFirestoreSession(usageQuotaManager, currentUserId, viewModelScope)
+            viewModelScope.launch {
+                usageQuotaManager.ensureDailyLedgerReady(currentUserId)
+            }
+        } else {
+            AiQuotaManager.clearFirestoreSession()
+        }
 
         viewModelScope.launch {
             repository.seedInitialDataIfNeeded()
-        }
-        viewModelScope.launch {
-            usageQuotaManager.ensureDailyLedgerReady(currentUserId)
         }
 
         val dataFlow = combine(
@@ -299,7 +316,7 @@ class CalyxViewModel(
     }
 
     fun onAppBackgrounded() {
-        lastBackgroundedAtMs = System.currentTimeMillis()
+        lastBackgroundedAtMs = SystemClock.elapsedRealtime()
     }
 
     fun onAppForegrounded() {
@@ -309,7 +326,7 @@ class CalyxViewModel(
         if (_isOnboardingActive.value || _isDecoyModeActive.value || _isLocked.value) return
 
         val timeoutMinutes = uiState.value.securitySettings?.lockTimeoutMinutes ?: return
-        val elapsedMs = System.currentTimeMillis() - backgroundedAt
+        val elapsedMs = SystemClock.elapsedRealtime() - backgroundedAt
         val thresholdMs = timeoutMinutes * 60_000L
         if (timeoutMinutes == 0 || elapsedMs >= thresholdMs) {
             _isLocked.value = true
@@ -467,9 +484,14 @@ class CalyxViewModel(
         _showPeriodDialog.value = show
     }
 
-    fun saveLog(log: CycleLogEntity, cervicalMucus: String = "", customTags: String = "") {
+    fun saveLog(log: CycleLogEntity, cervicalMucus: String? = null, customTags: String? = null) {
         viewModelScope.launch {
-            val cycleDay = uiState.value.cycleSnapshot.currentCycleDay
+            val state = uiState.value
+            val (cycleDay, _) = CycleCalculator.cycleDayAndPhaseForDate(
+                dateIso = log.date,
+                periods = state.periods,
+                fallbackSnapshot = state.cycleSnapshot
+            )
             repository.insertLog(
                 log = log,
                 cycleDay = cycleDay,
@@ -481,11 +503,16 @@ class CalyxViewModel(
 
     fun saveCycleSymptom(symptom: CycleSymptom) {
         viewModelScope.launch {
-            val snapshot = uiState.value.cycleSnapshot
+            val state = uiState.value
+            val (cycleDay, datePhase) = CycleCalculator.cycleDayAndPhaseForDate(
+                dateIso = symptom.date,
+                periods = state.periods,
+                fallbackSnapshot = state.cycleSnapshot
+            )
             repository.upsertCycleSymptom(
                 symptom = symptom,
-                defaultPhase = snapshot.currentPhase.name,
-                cycleDay = snapshot.currentCycleDay
+                defaultPhase = datePhase.name,
+                cycleDay = cycleDay
             )
         }
     }
@@ -539,32 +566,50 @@ class CalyxViewModel(
     }
 
     fun syncToFirestore(context: Context? = null) {
+        if (_isSyncing.value) return
+        val syncService = firestoreSyncService
+        if (syncService == null || currentUserId == LOCAL_OFFLINE_USER_ID) {
+            _syncStatusMessage.value = "Local Zero-Knowledge Vault Active (Offline)"
+            return
+        }
         viewModelScope.launch {
             _isSyncing.value = true
-            _syncStatusMessage.value = context?.getString(R.string.syncing_msg)
-                ?: "Encrypting & syncing to Firebase Vault..."
-            val logs = uiState.value.logs
-            val periods = uiState.value.periods
-            val vaultId = uiState.value.securitySettings?.recoverySeedPhrase
-                ?.takeIf { it.isNotBlank() }
-                ?.let { SeedPhraseGenerator.hashPin(it).take(24) }
-                ?: "primary_vault"
+            try {
+                _syncStatusMessage.value = context?.getString(R.string.syncing_msg)
+                    ?: "Encrypting & syncing to Firebase Vault..."
+                val logs = uiState.value.logs
+                val periods = uiState.value.periods
+                val vaultId = uiState.value.securitySettings?.recoverySeedPhrase
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { SeedPhraseGenerator.hashPin(it).take(24) }
+                    ?: "primary_vault"
 
-            val result = firestoreSyncService.syncToCloud(vaultId, logs, periods)
-            if (result.isSuccess) {
-                _syncStatusMessage.value = context?.getString(R.string.sync_success_msg, result.getOrNull() ?: 0)
-                    ?: "Synced ${result.getOrNull()} logs securely to Firestore Vault"
-            } else {
-                _syncStatusMessage.value = result.exceptionOrNull()?.localizedMessage
-                    ?: "Local Zero-Knowledge Vault Active (Offline)"
+                val result = syncService.syncToCloud(vaultId, logs, periods)
+                if (result.isSuccess) {
+                    _syncStatusMessage.value = context?.getString(R.string.sync_success_msg, result.getOrNull() ?: 0)
+                        ?: "Synced ${result.getOrNull()} logs securely to Firestore Vault"
+                } else {
+                    _syncStatusMessage.value = result.exceptionOrNull()?.localizedMessage
+                        ?: "Local Zero-Knowledge Vault Active (Offline)"
+                }
+            } finally {
+                _isSyncing.value = false
             }
-            _isSyncing.value = false
         }
     }
 
     fun saveSecuritySettings(settings: SecurityEntity) {
         viewModelScope.launch {
-            repository.saveSecuritySettings(settings)
+            val existing = repository.getSecuritySettingsDirect()
+            val merged = settings.copy(
+                id = 1,
+                pinHash = settings.pinHash.ifBlank { existing?.pinHash ?: SeedPhraseGenerator.hashPin("1234") },
+                decoyPinHash = settings.decoyPinHash.ifBlank { existing?.decoyPinHash ?: SeedPhraseGenerator.hashPin("0000") },
+                recoverySeedPhrase = settings.recoverySeedPhrase.ifBlank {
+                    existing?.recoverySeedPhrase?.takeIf { it.isNotBlank() } ?: SeedPhraseGenerator.generate24Words()
+                }
+            )
+            repository.saveSecuritySettings(merged)
         }
     }
 
@@ -572,16 +617,26 @@ class CalyxViewModel(
         viewModelScope.launch {
             AiQuotaManager.clearByokKey()
             repository.clearAllData()
+            syncScheduledReminders()
         }
     }
 
     companion object {
         private const val TAG = "CalyxVM"
         private const val STOP_TIMEOUT_MILLIS = 5000L
+        const val LOCAL_OFFLINE_USER_ID = "local_offline_vault"
 
         fun create(appContext: Context, currentUserId: String): CalyxViewModel {
-            val databaseId = appContext.getString(R.string.firestore_database_id)
-            val db = FirebaseFirestore.getInstance(databaseId)
+            val firebaseReady = currentUserId != LOCAL_OFFLINE_USER_ID &&
+                runCatching { FirebaseApp.getApps(appContext.applicationContext).isNotEmpty() }.getOrDefault(false)
+            val db = if (firebaseReady) {
+                runCatching {
+                    val databaseId = appContext.getString(R.string.firestore_database_id)
+                    FirebaseFirestore.getInstance(databaseId)
+                }.getOrNull()
+            } else {
+                null
+            }
             val roomDb = CalyxDatabase.getDatabase(appContext)
             val repository = CalyxRepository(
                 dao = roomDb.calyxDao(),
@@ -595,8 +650,8 @@ class CalyxViewModel(
             }
             return CalyxViewModel(
                 repository = repository,
-                usageQuotaManager = UsageQuotaManager(db),
-                firestoreSyncService = FirestoreSyncService(db),
+                usageQuotaManager = db?.let { UsageQuotaManager(it) },
+                firestoreSyncService = db?.let { FirestoreSyncService(it) },
                 prefs = appContext.getSharedPreferences("calyx_prefs", Context.MODE_PRIVATE),
                 reminderBridge = CycleReminderBridge(appContext),
                 currentUserId = currentUserId,

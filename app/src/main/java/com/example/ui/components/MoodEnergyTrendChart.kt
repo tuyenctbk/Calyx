@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.local.entities.CycleSymptom
 import com.example.ui.theme.CalyxSecondary
 import com.example.ui.theme.CalyxTertiary
+import com.example.util.CycleCalculator
 import com.example.util.HapticUtil
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -137,7 +138,7 @@ fun buildThirtyDayMoodEnergySeries(
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
             }
-            val diffDays = ((ptCal.timeInMillis - startMillis) / 86_400_000L).toInt()
+            val diffDays = CycleCalculator.daysBetweenMidnightMillis(startMillis, ptCal.timeInMillis)
                 .coerceIn(0, WINDOW_DAYS - 1)
             MoodEnergyPoint(
                 date = symptom.date,

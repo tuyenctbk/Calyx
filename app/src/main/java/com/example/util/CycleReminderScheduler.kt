@@ -71,13 +71,16 @@ object CycleReminderScheduler {
 
         // 2. Pre-period reminder 2 days before predicted onset (when period history exists)
         if (snapshot.hasRecordedPeriods && snapshot.daysUntilNextPeriod >= 2) {
-            val daysOffset = (snapshot.daysUntilNextPeriod - 2).coerceAtLeast(1)
+            val daysOffset = (snapshot.daysUntilNextPeriod - 2).coerceAtLeast(0)
             val prePeriodCal = Calendar.getInstance().apply {
                 add(Calendar.DAY_OF_YEAR, daysOffset)
                 set(Calendar.HOUR_OF_DAY, 9)
                 set(Calendar.MINUTE, 0)
                 set(Calendar.SECOND, 0)
                 set(Calendar.MILLISECOND, 0)
+            }
+            if (prePeriodCal.timeInMillis <= System.currentTimeMillis()) {
+                prePeriodCal.add(Calendar.DAY_OF_YEAR, 1)
             }
             val preIntent = Intent(context, CycleReminderReceiver::class.java).apply {
                 putExtra(EXTRA_REMINDER_TYPE, TYPE_PRE_PERIOD)
@@ -94,23 +97,29 @@ object CycleReminderScheduler {
                 prePeriodCal.timeInMillis,
                 prePending
             )
+        } else {
+            cancelReminderByCode(context, alarmManager, REQ_PRE_PERIOD)
+        }
+    }
+
+    private fun cancelReminderByCode(context: Context, alarmManager: AlarmManager, reqCode: Int) {
+        val intent = Intent(context, CycleReminderReceiver::class.java)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
+        )
+        if (pending != null) {
+            alarmManager.cancel(pending)
+            pending.cancel()
         }
     }
 
     fun cancelAllReminders(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         listOf(REQ_DAILY_CHECKIN, REQ_PRE_PERIOD).forEach { reqCode ->
-            val intent = Intent(context, CycleReminderReceiver::class.java)
-            val pending = PendingIntent.getBroadcast(
-                context,
-                reqCode,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE
-            )
-            if (pending != null) {
-                alarmManager.cancel(pending)
-                pending.cancel()
-            }
+            cancelReminderByCode(context, alarmManager, reqCode)
         }
     }
 }

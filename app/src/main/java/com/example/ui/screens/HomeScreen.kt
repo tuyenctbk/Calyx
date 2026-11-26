@@ -133,7 +133,9 @@ fun HomeScreen(
     val avgPeriodLen = cycleSnapshot.averagePeriodLength
     val todayCycleDay = cycleSnapshot.currentCycleDay
 
-    val todayDateStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val todayDateStr = remember(logs.size, cycleSnapshot.currentCycleDay) {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    }
     // Keep nullable so UI accurately distinguishes "Logged Today" vs "Pending"
     val todayLog: CycleLogEntity? = remember(logs, todayDateStr) {
         logs.find { it.date == todayDateStr }
@@ -170,7 +172,7 @@ fun HomeScreen(
     if (showQuickLogSheet) {
         QuickSymptomInputSheet(
             todayLog = todayLog,
-            currentPhase = activePhase,
+            currentPhase = cycleSnapshot.currentPhase,
             onDismiss = { showQuickLogSheet = false },
             onSaveLog = { updatedLog -> onSaveLog(updatedLog) },
             onOpenFullLog = { onOpenLog() }
@@ -651,10 +653,15 @@ fun HomeScreen(
                 currentPhase = activePhase,
                 isLoading = isGeneratingInsight,
                 onRefresh = {
-                    scope.launch {
-                        isGeneratingInsight = true
-                        aiInsight = wellnessService.generatePersonalizedInsights(activePhase, logs, periods)
-                        isGeneratingInsight = false
+                    if (!isGeneratingInsight) {
+                        scope.launch {
+                            isGeneratingInsight = true
+                            try {
+                                aiInsight = wellnessService.generatePersonalizedInsights(activePhase, logs, periods)
+                            } finally {
+                                isGeneratingInsight = false
+                            }
+                        }
                     }
                 }
             )
@@ -819,10 +826,10 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Daily Check-In Widget (passed real nullable todayLog)
+            // Daily Check-In Widget (passed real nullable todayLog and today's actual phase)
             DailyCheckInWidget(
                 todayLog = todayLog,
-                currentPhase = activePhase,
+                currentPhase = cycleSnapshot.currentPhase,
                 onSaveCheckIn = { updatedLog -> onSaveLog(updatedLog) },
                 modifier = Modifier.fillMaxWidth()
             )

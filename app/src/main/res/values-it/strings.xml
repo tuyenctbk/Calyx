@@ -66,7 +66,7 @@
     <string name="dark_mode">Tema Scuro Botanico</string>
     <string name="notifications">Notifiche Ormonali Giornaliere</string>
     <string name="decoy_pin_mode">PIN Meteo di Copertura</string>
-    <string name="recovery_phrase">Frase di Recupero di 12 Parole</string>
+    <string name="recovery_phrase">Frase di Recupero di 24 Parole</string>
     <string name="erase_data">Cancella Tutti i Dati</string>
     <string name="cloud_backup">Backup Criptato nel Cloud</string>
     <string name="cancel">Annulla</string>

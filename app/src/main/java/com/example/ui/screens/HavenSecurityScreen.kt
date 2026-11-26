@@ -99,7 +99,9 @@ import com.example.ui.theme.CalyxRose
 import com.example.ui.theme.CalyxSecondary
 import com.example.util.HapticUtil
 import com.example.util.SeedPhraseGenerator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HavenSecurityScreen(
@@ -135,6 +137,9 @@ fun HavenSecurityScreen(
     val aiQuota by AiQuotaManager.quotaState.collectAsStateWithLifecycle()
     var byokKeyInput by remember { mutableStateOf("") }
     var byokStatusText by remember { mutableStateOf<String?>(null) }
+    var byokStatusIsError by remember { mutableStateOf(false) }
+    var isSavingByok by remember { mutableStateOf(false) }
+    var isExportingBackup by remember { mutableStateOf(false) }
 
     var showSeedPhraseModal by remember { mutableStateOf(false) }
     var showClearDataDialog by remember { mutableStateOf(false) }
@@ -155,7 +160,7 @@ fun HavenSecurityScreen(
         mutableStateOf(securitySettings?.biometricEnabled ?: true)
     }
     var lockTimeoutMinutes by remember(securitySettings) {
-        mutableIntStateOf(securitySettings?.lockTimeoutMinutes ?: 0)
+        mutableIntStateOf(securitySettings?.lockTimeoutMinutes ?: 5)
     }
     var showAdvancedDangerZone by remember { mutableStateOf(false) }
     var showDecoyInfoDialog by remember { mutableStateOf(false) }
@@ -251,7 +256,11 @@ fun HavenSecurityScreen(
                                 putExtra(Intent.EXTRA_SUBJECT, "Calyx Encrypted Vault Backup")
                                 putExtra(Intent.EXTRA_TEXT, lastExportedPayload)
                             }
-                            context.startActivity(Intent.createChooser(sendIntent, "Save Encrypted Backup"))
+                            runCatching {
+                                context.startActivity(Intent.createChooser(sendIntent, "Save Encrypted Backup"))
+                            }.onFailure {
+                                Toast.makeText(context, "No compatible sharing app found", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -316,19 +325,22 @@ fun HavenSecurityScreen(
                         isRestoring = true
                         restoreFeedback = null
                         scope.launch {
-                            val result = importer(restorePayloadInput, restorePhraseInput)
-                            isRestoring = false
-                            result.onSuccess { restoredCount ->
-                                showRestoreBackupDialog = false
-                                restorePayloadInput = ""
-                                restorePhraseInput = ""
-                                Toast.makeText(
-                                    context,
-                                    "Vault decrypted: restored $restoredCount records",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }.onFailure { err ->
-                                restoreFeedback = err.message ?: "Unable to decrypt backup with that phrase"
+                            try {
+                                val result = importer(restorePayloadInput, restorePhraseInput)
+                                result.onSuccess { restoredCount ->
+                                    showRestoreBackupDialog = false
+                                    restorePayloadInput = ""
+                                    restorePhraseInput = ""
+                                    Toast.makeText(
+                                        context,
+                                        "Vault decrypted: restored $restoredCount records",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                }.onFailure { err ->
+                                    restoreFeedback = err.message ?: "Unable to decrypt backup with that phrase"
+                                }
+                            } finally {
+                                isRestoring = false
                             }
                         }
                     },
@@ -937,20 +949,28 @@ fun HavenSecurityScreen(
                         }
 
                         OutlinedButton(
+                            enabled = !isExportingBackup,
                             onClick = {
-                                HapticUtil.performHeartbeat(context)
-                                scope.launch {
-                                    val result = onExportEncryptedBackup?.invoke()
-                                    result?.onSuccess { encryptedPayload ->
-                                        lastExportedPayload = encryptedPayload
-                                        clipboardManager.setText(AnnotatedString(encryptedPayload))
-                                        showExportedBackupDialog = true
-                                    }?.onFailure { err ->
-                                        Toast.makeText(
-                                            context,
-                                            err.message ?: "Unable to encrypt backup",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                if (!isExportingBackup) {
+                                    HapticUtil.performHeartbeat(context)
+                                    scope.launch {
+                                        isExportingBackup = true
+                                        try {
+                                            val result = onExportEncryptedBackup?.invoke()
+                                            result?.onSuccess { encryptedPayload ->
+                                                lastExportedPayload = encryptedPayload
+                                                clipboardManager.setText(AnnotatedString(encryptedPayload))
+                                                showExportedBackupDialog = true
+                                            }?.onFailure { err ->
+                                                Toast.makeText(
+                                                    context,
+                                                    err.message ?: "Unable to encrypt backup",
+                                                    Toast.LENGTH_SHORT
+                                                ).show()
+                                            }
+                                        } finally {
+                                            isExportingBackup = false
+                                        }
                                     }
                                 }
                             },
@@ -1134,7 +1154,7 @@ fun HavenSecurityScreen(
                         Text(
                             text = byokStatusText!!,
                             style = MaterialTheme.typography.labelSmall,
-                            color = CalyxSecondary
+                            color = if (byokStatusIsError) CalyxRose else CalyxSecondary
                         )
                     }
 
@@ -1146,16 +1166,30 @@ fun HavenSecurityScreen(
                     ) {
                         Button(
                             onClick = {
-                                HapticUtil.performHeartbeat(context)
-                                val ok = AiQuotaManager.saveByokKey(byokKeyInput)
-                                if (ok) {
-                                    byokKeyInput = ""
-                                    byokStatusText = "Personal Gemini key encrypted locally on device"
-                                } else {
-                                    byokStatusText = "Enter a valid Gemini API key (20+ chars, no spaces)"
+                                if (!isSavingByok) {
+                                    HapticUtil.performHeartbeat(context)
+                                    val rawKey = byokKeyInput
+                                    scope.launch {
+                                        isSavingByok = true
+                                        try {
+                                            val ok = withContext(Dispatchers.Default) {
+                                                AiQuotaManager.saveByokKey(rawKey)
+                                            }
+                                            if (ok) {
+                                                byokKeyInput = ""
+                                                byokStatusIsError = false
+                                                byokStatusText = "Personal Gemini key encrypted locally on device"
+                                            } else {
+                                                byokStatusIsError = true
+                                                byokStatusText = "Enter a valid Gemini API key (20+ chars, no spaces)"
+                                            }
+                                        } finally {
+                                            isSavingByok = false
+                                        }
+                                    }
                                 }
                             },
-                            enabled = byokKeyInput.isNotBlank(),
+                            enabled = !isSavingByok && byokKeyInput.isNotBlank(),
                             colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
@@ -1163,7 +1197,7 @@ fun HavenSecurityScreen(
                                 .height(42.dp)
                                 .testTag("save_byok_key_button")
                         ) {
-                            Text("Save BYOK Key", style = MaterialTheme.typography.labelMedium)
+                            Text(if (isSavingByok) "Saving..." else "Save BYOK Key", style = MaterialTheme.typography.labelMedium)
                         }
 
                         if (aiQuota.hasByokKey) {
@@ -1171,6 +1205,7 @@ fun HavenSecurityScreen(
                                 onClick = {
                                     HapticUtil.performHeartbeat(context)
                                     AiQuotaManager.clearByokKey()
+                                    byokStatusIsError = false
                                     byokStatusText = "Personal key removed — reverted to local/free tier"
                                 },
                                 shape = RoundedCornerShape(12.dp),
@@ -1185,9 +1220,14 @@ fun HavenSecurityScreen(
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
+                    val isCloudSignedIn = !userEmail.isNullOrBlank() || onSignOut != null
                     val syncStatusLabel = when (quotaUiState) {
-                        is QuotaUiState.Loading -> "Firestore Quota Stream: Connecting..."
-                        is QuotaUiState.Success -> "Firestore Quota Live • Tier: ${quotaUiState.snapshot.activeTier.name}"
+                        is QuotaUiState.Loading -> if (isCloudSignedIn) "Firestore Quota Stream: Connecting..." else "Local Quota Ledger: Initializing..."
+                        is QuotaUiState.Success -> if (isCloudSignedIn) {
+                            "Firestore Quota Live • Tier: ${quotaUiState.snapshot.activeTier.name}"
+                        } else {
+                            "Local Zero-Knowledge Quota • Tier: ${quotaUiState.snapshot.activeTier.name}"
+                        }
                         is QuotaUiState.Error -> "Quota Stream Offline Mirror (${quotaUiState.message})"
                     }
                     Text(

@@ -251,8 +251,8 @@ fun CycleSymptomInputScreen(
             add(Calendar.DAY_OF_YEAR, days)
         }
         val candidate = isoFormat.format(cal.time)
-        // Prevent navigating into future dates
-        if (candidate <= todayIso) {
+        // Always allow stepping backward; prevent navigating forward past today
+        if (days < 0 || candidate <= todayIso) {
             selectedDateIso = candidate
         }
     }
@@ -627,13 +627,14 @@ fun CycleSymptomInputScreen(
                             )
                             Spacer(modifier = Modifier.height(10.dp))
 
-                            if (customTags.isNotEmpty()) {
+                            val displayTags = (customTags + selectedTags).distinctBy { it.lowercase() }
+                            if (displayTags.isNotEmpty()) {
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    customTags.forEach { tag ->
+                                    displayTags.forEach { tag ->
                                         val isSelected = selectedTags.any { it.equals(tag, ignoreCase = true) }
                                         Surface(
                                             shape = RoundedCornerShape(14.dp),
@@ -685,7 +686,7 @@ fun CycleSymptomInputScreen(
                                 )
                                 OutlinedButton(
                                     onClick = {
-                                        val cleaned = newTagInput.trim()
+                                        val cleaned = newTagInput.trim().replace("|", "").replace(",", "").take(28)
                                         if (cleaned.isNotEmpty()) {
                                             HapticUtil.performHeartbeat(context)
                                             onAddCustomTag(cleaned)

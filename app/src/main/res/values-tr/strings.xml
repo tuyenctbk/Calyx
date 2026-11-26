@@ -66,7 +66,7 @@
     <string name="dark_mode">Botanik Koyu Tema</string>
     <string name="notifications">Günlük Hormon Bildirimleri</string>
     <string name="decoy_pin_mode">Sahte Hava Durumu PIN\'i</string>
-    <string name="recovery_phrase">12 Kelimelik Kurtarma İfadesi</string>
+    <string name="recovery_phrase">24 Kelimelik Kurtarma İfadesi</string>
     <string name="erase_data">Tüm Verileri Temizle</string>
     <string name="cloud_backup">Şifreli Bulut Yedeği</string>
     <string name="cancel">İptal</string>

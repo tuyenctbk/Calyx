@@ -66,7 +66,7 @@
     <string name="dark_mode">Botanický tmavý režim</string>
     <string name="notifications">Denní hormonální notifikace</string>
     <string name="decoy_pin_mode">Klamný PIN počasí</string>
-    <string name="recovery_phrase">Obnovovací fráze o 12 slovech</string>
+    <string name="recovery_phrase">Obnovovací fráze o 24 slovech</string>
     <string name="erase_data">Vymazat všechna data</string>
     <string name="cloud_backup">Šifrovaná cloudová záloha</string>
     <string name="cancel">Zrušit</string>

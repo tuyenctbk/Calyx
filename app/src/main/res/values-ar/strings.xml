@@ -66,7 +66,7 @@
     <string name="dark_mode">الوضع الداكن النباتي</string>
     <string name="notifications">إشعارات هرمونية يومية</string>
     <string name="decoy_pin_mode">رقم سري تمويهي للطقس</string>
-    <string name="recovery_phrase">عبارة الاسترداد المكونة من 12 كلمة</string>
+    <string name="recovery_phrase">عبارة الاسترداد المكونة من 24 كلمة</string>
     <string name="erase_data">مسح جميع البيانات</string>
     <string name="cloud_backup">نسخ احتياطي سحابي مشفر</string>
     <string name="cancel">إلغاء</string>

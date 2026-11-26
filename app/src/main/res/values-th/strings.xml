@@ -66,7 +66,7 @@
     <string name="dark_mode">โหมดมืดพฤกษศาสตร์</string>
     <string name="notifications">การแจ้งเตือนฮอร์โมนรายวัน</string>
     <string name="decoy_pin_mode">PIN หลอกพยากรณ์อากาศ</string>
-    <string name="recovery_phrase">วลีกู้คืน 12 คำ</string>
+    <string name="recovery_phrase">วลีกู้คืน 24 คำ</string>
     <string name="erase_data">ลบข้อมูลทั้งหมด</string>
     <string name="cloud_backup">การสำรองข้อมูลบนคลาวด์แบบเข้ารหัส</string>
     <string name="cancel">ยกเลิก</string>

@@ -66,7 +66,7 @@
     <string name="dark_mode">Mode Gelap Botanikal</string>
     <string name="notifications">Notifikasi Hormonal Harian</string>
     <string name="decoy_pin_mode">PIN Cuaca Pengalih</string>
-    <string name="recovery_phrase">Frasa Pemulihan 12 Kata</string>
+    <string name="recovery_phrase">Frasa Pemulihan 24 Kata</string>
     <string name="erase_data">Hapus Semua Data</string>
     <string name="cloud_backup">Cadangan Cloud Terenkripsi</string>
     <string name="cancel">Batal</string>

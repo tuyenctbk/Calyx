@@ -8,6 +8,10 @@ import com.example.util.CycleCalculator
 import com.example.util.CyclePredictionEngine
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import retrofit2.HttpException
 import retrofit2.Retrofit
@@ -89,10 +93,10 @@ object GeminiClient {
         fingerprintSeed: String,
         prompt: String,
         localFallbackProvider: () -> String
-    ): AiCallResult<String> {
+    ): AiCallResult<String> = withContext(Dispatchers.IO) {
         val fp = AiQuotaManager.fingerprint(feature.name, fingerprintSeed)
         AiQuotaManager.getCachedResponse(fp)?.let { cached ->
-            return AiCallResult(
+            return@withContext AiCallResult(
                 data = cached,
                 tier = AiExecutionTier.CACHED_ZERO_TOKEN,
                 statusNote = "Returned from 45s smart dedup cache (0 tokens)"
@@ -101,7 +105,7 @@ object GeminiClient {
 
         val keyPair = AiQuotaManager.getActiveApiKey()
         if (keyPair == null) {
-            return AiCallResult(
+            return@withContext AiCallResult(
                 data = localFallbackProvider(),
                 tier = AiExecutionTier.TIER_3_LOCAL_REFLEX,
                 statusNote = "Running locally with 0 cloud tokens (add free BYOK key in Haven for cloud AI)"
@@ -109,9 +113,15 @@ object GeminiClient {
         }
 
         val (apiKey, isByok) = keyPair
+        // Capture pre-deduction snapshot so the final available credit resolves its true cloud tier
+        // instead of seeing remainingCredits == 0 after deduction and misreporting TIER_3_LOCAL_REFLEX.
+        val preAcquireSnap = AiQuotaManager.refreshSnapshot().copy(
+            hasByokKey = isByok,
+            hasBundledKey = AiQuotaManager.quotaState.value.hasBundledKey
+        )
         if (!AiQuotaManager.tryAcquireCreditRemoteAware(feature, isByok)) {
             AiQuotaManager.recordFallbackCascade()
-            return AiCallResult(
+            return@withContext AiCallResult(
                 data = localFallbackProvider(),
                 tier = AiExecutionTier.TIER_3_LOCAL_REFLEX,
                 quotaExhausted = true,
@@ -119,11 +129,11 @@ object GeminiClient {
             )
         }
 
-        val quotaSnap = AiQuotaManager.quotaState.value
-        val resolvedTier = UsageQuotaManager.resolveTier(
-            snapshot = quotaSnap,
+        val rawTier = UsageQuotaManager.resolveTier(
+            snapshot = preAcquireSnap,
             hasCloudKey = true
         )
+        val resolvedTier = if (rawTier == AiTier.LOCAL_FALLBACK) AiTier.ECO_LITE else rawTier
         val primaryModel = AiModelConfig.modelForTier(resolvedTier)
             ?: AiModelConfig.ECONOMY_LITE_MODEL
         val request = GeminiRequest(
@@ -136,17 +146,18 @@ object GeminiClient {
             if (!text.isNullOrBlank()) {
                 AiQuotaManager.putCachedResponse(fp, text)
                 val tier = UsageQuotaManager.executionTierFor(resolvedTier, isByok)
-                return AiCallResult(data = text, tier = tier)
+                return@withContext AiCallResult(data = text, tier = tier)
             }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) {
+                AiQuotaManager.refundCreditRemoteAware(feature)
+            }
+            throw e
         } catch (httpEx: HttpException) {
             // Auto-cascade from Tier 1 -> Tier 2 Economy Flash-Lite on HTTP 429 rate limit
             if (httpEx.code() == 429 && primaryModel != AiModelConfig.ECONOMY_LITE_MODEL) {
                 AiQuotaManager.recordFallbackCascade()
-                val liteTier = UsageQuotaManager.resolveTier(
-                    snapshot = quotaSnap,
-                    hasCloudKey = true,
-                    forceRateLimitCascade = true
-                )
+                val liteTier = AiTier.ECO_LITE
                 val liteModel = AiModelConfig.modelForTier(liteTier) ?: AiModelConfig.ECONOMY_LITE_MODEL
                 try {
                     val liteResponse = service.generateContent(liteModel, apiKey, request)
@@ -154,20 +165,25 @@ object GeminiClient {
                     if (!liteText.isNullOrBlank()) {
                         AiQuotaManager.putCachedResponse(fp, liteText)
                         val tier = UsageQuotaManager.executionTierFor(liteTier, isByok)
-                        return AiCallResult(
+                        return@withContext AiCallResult(
                             data = liteText,
                             tier = tier,
                             rateLimited = true,
                             statusNote = "Auto-switched to Eco Lite after rate limit"
                         )
                     }
+                } catch (e: CancellationException) {
+                    withContext(NonCancellable) {
+                        AiQuotaManager.refundCreditRemoteAware(feature)
+                    }
+                    throw e
                 } catch (_: Exception) {
                     // Fall through to Tier 3 refund + local reflex
                 }
             }
             AiQuotaManager.refundCreditRemoteAware(feature)
             AiQuotaManager.recordFallbackCascade()
-            return AiCallResult(
+            return@withContext AiCallResult(
                 data = localFallbackProvider(),
                 tier = AiExecutionTier.TIER_3_LOCAL_REFLEX,
                 rateLimited = httpEx.code() == 429,
@@ -180,7 +196,7 @@ object GeminiClient {
         } catch (_: Exception) {
             AiQuotaManager.refundCreditRemoteAware(feature)
             AiQuotaManager.recordFallbackCascade()
-            return AiCallResult(
+            return@withContext AiCallResult(
                 data = localFallbackProvider(),
                 tier = AiExecutionTier.TIER_3_LOCAL_REFLEX,
                 statusNote = "Offline — credit refunded, local clinical engine active"
@@ -188,7 +204,7 @@ object GeminiClient {
         }
 
         AiQuotaManager.refundCreditRemoteAware(feature)
-        return AiCallResult(
+        AiCallResult(
             data = localFallbackProvider(),
             tier = AiExecutionTier.TIER_3_LOCAL_REFLEX
         )

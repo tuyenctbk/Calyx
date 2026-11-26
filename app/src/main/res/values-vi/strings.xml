@@ -66,7 +66,7 @@
     <string name="dark_mode">Chế độ Tối Thực vật</string>
     <string name="notifications">Thông báo Nội tiết Hàng ngày</string>
     <string name="decoy_pin_mode">Mã PIN Thời tiết Giả lập</string>
-    <string name="recovery_phrase">Cụm từ Khôi phục 12 từ</string>
+    <string name="recovery_phrase">Cụm từ Khôi phục 24 từ</string>
     <string name="erase_data">Xóa toàn bộ dữ liệu</string>
     <string name="cloud_backup">Sao lưu Đám mây Mã hóa</string>
     <string name="cancel">Hủy</string>

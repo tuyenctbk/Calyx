@@ -43,6 +43,8 @@ object CycleCalculator {
     private fun isoFormat(): SimpleDateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
     private fun displayShortFormat(): SimpleDateFormat = SimpleDateFormat("MMM dd", Locale.getDefault())
 
+    private const val DAY_MS_DOUBLE = 86_400_000.0
+
     /**
      * Normalizes any Date to local midnight (00:00:00.000) so day difference calculations
      * are immune to time-of-day and DST rounding drift.
@@ -56,6 +58,10 @@ object CycleCalculator {
             set(Calendar.MILLISECOND, 0)
         }
         return cal.timeInMillis
+    }
+
+    internal fun daysBetweenMidnightMillis(startMidnightMs: Long, endMidnightMs: Long): Int {
+        return ((endMidnightMs - startMidnightMs) / DAY_MS_DOUBLE).roundToInt()
     }
 
     fun phaseForDay(
@@ -78,13 +84,51 @@ object CycleCalculator {
         }
     }
 
+    /**
+     * Computes the estimated cycle day and phase for a specific ISO date (`yyyy-MM-dd`)
+     * using recorded period anchors, ensuring retrospective logs are attributed accurately.
+     */
+    fun cycleDayAndPhaseForDate(
+        dateIso: String,
+        periods: List<CyclePeriodEntity>,
+        fallbackSnapshot: CycleSnapshot? = null
+    ): Pair<Int, CyclePhase> {
+        val sdf = isoFormat().apply { isLenient = false }
+        val targetDate = runCatching { sdf.parse(dateIso.trim()) }.getOrNull()
+        val sortedPeriods = periods.sortedByDescending { it.startDate }
+        if (targetDate == null || sortedPeriods.isEmpty()) {
+            val snap = fallbackSnapshot ?: calculateSnapshot(periods, emptyList())
+            return snap.currentCycleDay to snap.currentPhase
+        }
+
+        val avgCycleLen = sortedPeriods.map { it.cycleLengthDays }.average().roundToInt().coerceIn(21, 40)
+        val avgPeriodLen = sortedPeriods.map { it.periodLengthDays }.average().roundToInt().coerceIn(2, 9)
+        val targetMidnight = toLocalMidnightMillis(targetDate)
+
+        // Prefer the most recent period on or before dateIso; otherwise project backward from the earliest period.
+        val anchor = sortedPeriods.firstOrNull { it.startDate <= dateIso.trim() } ?: sortedPeriods.last()
+        val anchorDate = runCatching { sdf.parse(anchor.startDate) }.getOrNull()
+        if (anchorDate == null) {
+            val snap = fallbackSnapshot ?: calculateSnapshot(periods, emptyList())
+            return snap.currentCycleDay to snap.currentPhase
+        }
+
+        val diffDays = daysBetweenMidnightMillis(toLocalMidnightMillis(anchorDate), targetMidnight)
+        val cycleLen = anchor.cycleLengthDays.coerceIn(21, 40).takeIf { sortedPeriods.size == 1 } ?: avgCycleLen
+        val modDay = ((diffDays % cycleLen) + cycleLen) % cycleLen
+        val dayOfCycle = modDay + 1
+        return dayOfCycle to phaseForDay(dayOfCycle, cycleLen, avgPeriodLen)
+    }
+
     fun calculateSnapshot(
         periods: List<CyclePeriodEntity>,
         logs: List<CycleLogEntity>
     ): CycleSnapshot {
         val sdf = isoFormat()
+        val todayDate = Date()
+        val todayIso = sdf.format(todayDate)
         val sortedPeriods = periods.sortedByDescending { it.startDate }
-        val latestPeriod = sortedPeriods.firstOrNull()
+        val latestPeriod = sortedPeriods.firstOrNull { it.startDate <= todayIso }
 
         val avgCycleLen = if (sortedPeriods.isNotEmpty()) {
             sortedPeriods.map { it.cycleLengthDays }.average().roundToInt().coerceIn(21, 40)
@@ -98,13 +142,13 @@ object CycleCalculator {
             5
         }
 
-        val todayMidnight = toLocalMidnightMillis(Date())
+        val todayMidnight = toLocalMidnightMillis(todayDate)
 
         val currentCycleDay = if (latestPeriod != null) {
             val parsedStart = runCatching { sdf.parse(latestPeriod.startDate) }.getOrNull()
             if (parsedStart != null) {
                 val startMidnight = toLocalMidnightMillis(parsedStart)
-                val diffDays = ((todayMidnight - startMidnight) / (1000L * 60 * 60 * 24)).toInt()
+                val diffDays = daysBetweenMidnightMillis(startMidnight, todayMidnight)
                 if (diffDays >= 0) {
                     (diffDays % avgCycleLen) + 1
                 } else {

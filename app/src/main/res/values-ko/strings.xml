@@ -66,7 +66,7 @@
     <string name="dark_mode">보태니컬 다크 모드</string>
     <string name="notifications">일일 호르몬 알림</string>
     <string name="decoy_pin_mode">미끼 날씨 PIN</string>
-    <string name="recovery_phrase">12단어 복구 문구</string>
+    <string name="recovery_phrase">24단어 복구 문구</string>
     <string name="erase_data">모든 데이터 삭제</string>
     <string name="cloud_backup">암호화된 클라우드 백업</string>
     <string name="cancel">취소</string>

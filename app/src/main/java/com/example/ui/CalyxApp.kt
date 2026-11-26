@@ -2,6 +2,7 @@ package com.example.ui
 
 import android.app.Activity
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -61,7 +62,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.R
 import com.example.data.local.entities.CyclePhase
+import com.example.util.BiometricAuthHelper
+import com.example.util.CycleCalculator
 import com.example.ui.components.CalyxSplashOverlay
 import com.example.ui.components.CycleCalendarSheet
 import com.example.ui.components.PeriodLoggingDialog
@@ -76,6 +80,7 @@ import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LogSymptomScreen
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.authStateFlow
+import com.example.ui.screens.isFirebaseConfigured
 import com.example.ui.screens.signOutFromGoogle
 import com.example.ui.theme.CalyxTheme
 import com.example.ui.theme.PhaseFollicularColor
@@ -83,24 +88,37 @@ import com.example.ui.theme.PhaseLutealColor
 import com.example.ui.theme.PhaseMenstrualColor
 import com.example.ui.theme.PhaseOvulatoryColor
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.flow.flowOf
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
 fun CalyxApp() {
+    val context = LocalContext.current
     var showSplash by rememberSaveable { mutableStateOf(true) }
-    val auth = Firebase.auth
-    val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+    var continueOffline by rememberSaveable { mutableStateOf(false) }
+
+    val firebaseAvailable = remember(context) { isFirebaseConfigured(context) }
+    val auth = remember(firebaseAvailable) {
+        if (firebaseAvailable) runCatching { Firebase.auth }.getOrNull() else null
+    }
+    val authFlow = remember(auth) { auth?.authStateFlow() ?: flowOf<FirebaseUser?>(null) }
+    val currentUser by authFlow.collectAsStateWithLifecycle(initialValue = auth?.currentUser)
     val user = currentUser
 
     CalyxTheme(darkTheme = true) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (user == null) {
-                AuthScreen(onAuthSuccess = {})
+            if (auth != null && user == null && !continueOffline) {
+                AuthScreen(
+                    onAuthSuccess = {},
+                    onContinueOffline = { continueOffline = true }
+                )
             } else {
-                val uid = user.uid
+                val uid = user?.uid ?: CalyxViewModel.LOCAL_OFFLINE_USER_ID
+                val isCloudAuthenticated = user != null
                 key(uid) {
                     val viewModel: CalyxViewModel = viewModel(
                         key = uid,
@@ -115,8 +133,10 @@ fun CalyxApp() {
                     )
                     CalyxAuthenticatedContent(
                         viewModel = viewModel,
-                        userEmail = user.email,
-                        showSplash = showSplash
+                        userEmail = user?.email,
+                        isCloudAuthenticated = isCloudAuthenticated,
+                        showSplash = showSplash,
+                        onSignedOutToOffline = { continueOffline = false }
                     )
                 }
             }
@@ -137,7 +157,9 @@ fun CalyxApp() {
 private fun CalyxAuthenticatedContent(
     viewModel: CalyxViewModel,
     userEmail: String?,
-    showSplash: Boolean
+    isCloudAuthenticated: Boolean,
+    showSplash: Boolean,
+    onSignedOutToOffline: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val quotaUiState by viewModel.quotaUiState.collectAsStateWithLifecycle()
@@ -177,15 +199,27 @@ private fun CalyxAuthenticatedContent(
     }
 
     // Keep local daily & pre-period reminders synchronized with cycle forecast
-    LaunchedEffect(uiState.notificationsEnabled, uiState.periods.size, uiState.reminderHour24) {
+    LaunchedEffect(uiState.notificationsEnabled, uiState.cycleSnapshot, uiState.reminderHour24) {
         viewModel.syncScheduledReminders()
     }
 
     val currentPhase = uiState.cycleSnapshot.currentPhase
-    val todayDateStr = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+    val todayDateStr = remember(uiState.showLogSheet, uiState.showCalendarSheet, uiState.logs.size) {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    }
     val targetLogDate = uiState.editingLogDate ?: todayDateStr
     val targetExistingLog = remember(uiState.logs, targetLogDate) {
         uiState.logs.find { it.date == targetLogDate }
+    }
+    val targetExistingMucus = remember(uiState.symptomLogs, targetLogDate) {
+        uiState.symptomLogs.find { it.date == targetLogDate }?.cervicalMucus.orEmpty()
+    }
+    val targetDatePhase = remember(uiState.periods, targetLogDate, uiState.cycleSnapshot) {
+        CycleCalculator.cycleDayAndPhaseForDate(
+            dateIso = targetLogDate,
+            periods = uiState.periods,
+            fallbackSnapshot = uiState.cycleSnapshot
+        ).second
     }
 
     val phaseAmbientColor by animateColorAsState(
@@ -347,13 +381,19 @@ private fun CalyxAuthenticatedContent(
                                         },
                                         onClearAllData = { viewModel.clearAllData() },
                                         onTestDecoyMode = { viewModel.activateDecoyMode() },
-                                        onSyncToFirestore = { viewModel.syncToFirestore() },
+                                        onSyncToFirestore = if (isCloudAuthenticated) {
+                                            { viewModel.syncToFirestore(context) }
+                                        } else null,
                                         isSyncing = uiState.isSyncing,
                                         syncStatusMessage = uiState.syncStatusMessage,
-                                        onSignOut = {
-                                            viewModel.prepareForSignOut()
-                                            signOutFromGoogle(credentialManager, scope)
-                                        },
+                                        onSignOut = if (isCloudAuthenticated) {
+                                            {
+                                                viewModel.prepareForSignOut()
+                                                signOutFromGoogle(credentialManager, scope) {
+                                                    onSignedOutToOffline()
+                                                }
+                                            }
+                                        } else null,
                                         onReplayOnboarding = { viewModel.showOnboarding() }
                                     )
                                 }
@@ -370,7 +410,18 @@ private fun CalyxAuthenticatedContent(
                         Box(modifier = Modifier.fillMaxSize()) {
                             PinEntryOverlay(
                                 onPinEntered = { viewModel.verifyPin(it) },
-                                onBiometricUnlock = { viewModel.unlockWithBiometrics() },
+                                onBiometricUnlock = {
+                                    BiometricAuthHelper.authenticate(
+                                        context = context,
+                                        title = context.getString(R.string.pin_lock_title),
+                                        subtitle = context.getString(R.string.pin_biometric_unlock),
+                                        negativeButtonText = context.getString(R.string.cancel),
+                                        onAuthenticated = { viewModel.unlockWithBiometrics() },
+                                        onFailure = { msg ->
+                                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        }
+                                    )
+                                },
                                 biometricEnabled = uiState.securitySettings?.biometricEnabled ?: true
                             )
                         }
@@ -411,7 +462,7 @@ private fun CalyxAuthenticatedContent(
                         CycleSymptomInputScreen(
                             initialDate = uiState.editingLogDate,
                             existingSymptoms = uiState.cycleSymptoms,
-                            currentPhase = currentPhase,
+                            currentPhase = targetDatePhase,
                             customTags = uiState.customTags,
                             onAddCustomTag = { viewModel.addCustomTag(it) },
                             onSaveSymptom = { symptom -> viewModel.saveCycleSymptom(symptom) },
@@ -429,7 +480,8 @@ private fun CalyxAuthenticatedContent(
                             LogSymptomScreen(
                                 targetDate = targetLogDate,
                                 existingLog = targetExistingLog,
-                                defaultPhase = currentPhase,
+                                existingMucus = targetExistingMucus,
+                                defaultPhase = targetDatePhase,
                                 customTags = uiState.customTags,
                                 onAddCustomTag = { viewModel.addCustomTag(it) },
                                 onRemoveCustomTag = { viewModel.removeCustomTag(it) },

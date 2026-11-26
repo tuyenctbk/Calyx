@@ -177,6 +177,144 @@ class ExampleRobolectricTest {
     assertEquals("Restorative", com.example.util.CycleCalculator.sleepQualityLabel(5))
     assertEquals(5, com.example.util.CycleCalculator.moodToScore("Radiant"))
   }
+
+  @Test
+  fun `verify repository backup restore deduplicates periods and preserves log precision`() = kotlinx.coroutines.runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = androidx.room.Room.inMemoryDatabaseBuilder(
+        context,
+        com.example.data.local.CalyxDatabase::class.java
+    ).allowMainThreadQueries().build()
+
+    val repo = com.example.data.repository.CalyxRepository(
+        dao = db.calyxDao(),
+        symptomDao = db.dailySymptomDao(),
+        cycleSymptomDao = db.cycleSymptomDao()
+    )
+
+    val payload = com.example.util.VaultBackupPayload(
+        logs = listOf(
+            com.example.data.local.entities.CycleLogEntity(
+                date = "2026-11-20",
+                phase = com.example.data.local.entities.CyclePhase.FOLLICULAR.name,
+                mood = "High Drive",
+                energyLevel = 7,
+                sleepQuality = 4,
+                bbt = 36.44f,
+                symptoms = "Peak Focus"
+            )
+        ),
+        periods = listOf(
+            com.example.data.local.entities.CyclePeriodEntity(
+                startDate = "2026-11-01",
+                endDate = "2026-11-05",
+                cycleLengthDays = 28,
+                periodLengthDays = 5
+            )
+        ),
+        cycleSymptoms = listOf(
+            com.example.data.local.entities.CycleSymptom.validated(
+                date = "2026-11-20",
+                mood = 5,
+                energy = 4,
+                sleepQuality = 4,
+                notes = "Focused morning",
+                customTags = "Caffeine"
+            )
+        )
+    )
+
+    // Restore twice to verify idempotency and no duplicate periods
+    repo.restoreBackup(payload)
+    repo.restoreBackup(payload)
+
+    val restoredPeriods = repo.allPeriods.first()
+    assertEquals(1, restoredPeriods.size)
+    val restoredLog = repo.getLogForDate("2026-11-20")
+    assertEquals("High Drive", restoredLog?.mood)
+    assertEquals(7, restoredLog?.energyLevel)
+
+    // Verify deselected custom tag is removed when updating CycleSymptom
+    repo.upsertCycleSymptom(
+        com.example.data.local.entities.CycleSymptom.validated(
+            date = "2026-11-21",
+            mood = 4,
+            energy = 4,
+            sleepQuality = 4,
+            customTags = "Caffeine, Magnesium"
+        )
+    )
+    repo.upsertCycleSymptom(
+        com.example.data.local.entities.CycleSymptom.validated(
+            date = "2026-11-21",
+            mood = 4,
+            energy = 4,
+            sleepQuality = 4,
+            customTags = "Magnesium"
+        )
+    )
+    val updatedLog = repo.getLogForDate("2026-11-21")
+    assertEquals("Magnesium", updatedLog?.symptoms)
+
+    db.close()
+  }
+
+  @Test
+  fun `verify offline viewmodel initializes safely without firebase config`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val vm = com.example.ui.CalyxViewModel.create(context, com.example.ui.CalyxViewModel.LOCAL_OFFLINE_USER_ID)
+    assertTrue(vm.quotaUiState.value is com.example.ui.QuotaUiState.Success)
+  }
+
+  @Test
+  fun `verify repository deduplicates periods and handles explicit vs omitted custom tag clearing`() = kotlinx.coroutines.runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = androidx.room.Room.inMemoryDatabaseBuilder(
+        context,
+        com.example.data.local.CalyxDatabase::class.java
+    ).allowMainThreadQueries().build()
+
+    val repo = com.example.data.repository.CalyxRepository(
+        dao = db.calyxDao(),
+        symptomDao = db.dailySymptomDao(),
+        cycleSymptomDao = db.cycleSymptomDao()
+    )
+
+    // Inserting two periods with the same startDate updates in place rather than duplicating
+    repo.insertPeriod(
+        com.example.data.local.entities.CyclePeriodEntity(
+            startDate = "2026-11-01",
+            endDate = "2026-11-05",
+            cycleLengthDays = 28,
+            periodLengthDays = 5
+        )
+    )
+    repo.insertPeriod(
+        com.example.data.local.entities.CyclePeriodEntity(
+            startDate = "2026-11-01",
+            endDate = "2026-11-06",
+            cycleLengthDays = 30,
+            periodLengthDays = 6
+        )
+    )
+    val periods = repo.allPeriods.first()
+    assertEquals(1, periods.size)
+    assertEquals(30, periods.first().cycleLengthDays)
+    assertEquals(6, periods.first().periodLengthDays)
+
+    // Save with tags & mucus, then update via quick check-in (null -> preserve), then clear explicitly ("")
+    val baseLog = com.example.data.local.entities.CycleLogEntity(date = "2026-11-24", mood = "Radiant", energyLevel = 8)
+    repo.insertLog(baseLog, cycleDay = 10, cervicalMucus = "Egg White / Clear", customTags = "Caffeine, Magnesium")
+    repo.insertLog(baseLog.copy(energyLevel = 6), cycleDay = 10) // null preserves existing tags & mucus
+    assertEquals("Egg White / Clear", db.dailySymptomDao().getSymptomLogForDateDirect("2026-11-24")?.cervicalMucus)
+    assertEquals("Caffeine, Magnesium", db.cycleSymptomDao().getCycleSymptomByDateDirect("2026-11-24")?.customTags)
+
+    repo.insertLog(baseLog.copy(energyLevel = 7), cycleDay = 10, cervicalMucus = "Dry / None", customTags = "")
+    assertEquals("Dry / None", db.dailySymptomDao().getSymptomLogForDateDirect("2026-11-24")?.cervicalMucus)
+    assertEquals("", db.cycleSymptomDao().getCycleSymptomByDateDirect("2026-11-24")?.customTags)
+
+    db.close()
+  }
 }
 
 

@@ -81,6 +81,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,14 +119,16 @@ fun ClinicalReportScreen(
     var showFullTranscriptSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(filteredLogs.size, periods.size, cycleSnapshot.currentPhase) {
-        geminiInsight = wellnessService.generatePersonalizedInsights(
-            currentPhase = cycleSnapshot.currentPhase,
-            recentLogs = filteredLogs,
-            recentPeriods = periods
+        // Local-first deterministic clinical insight on passive tab/range load (0 cloud tokens)
+        geminiInsight = wellnessService.getOfflineInsight(
+            phase = cycleSnapshot.currentPhase,
+            logs = filteredLogs
         )
     }
 
-    val todayDate = remember { SimpleDateFormat("MMMM dd, yyyy", Locale.US).format(Date()) }
+    val todayDate = remember(filteredLogs.size, selectedRange) {
+        SimpleDateFormat("MMMM dd, yyyy", Locale.US).format(Date())
+    }
 
     val reportText = remember(filteredLogs, periods, selectedRange, filteredSnapshot, geminiInsight) {
         val avgCycleLen = if (periods.isNotEmpty()) "${filteredSnapshot.averageCycleLength} days" else "Not recorded"
@@ -151,7 +154,7 @@ fun ClinicalReportScreen(
         val validSleepQualities = filteredLogs.map { it.sleepQuality }.filter { it in 1..5 }
         val meanSleepQualityStr = if (validSleepQualities.isNotEmpty()) {
             val avgQ = validSleepQualities.average()
-            "${String.format(Locale.US, "%.1f", avgQ)}/5 (${CycleCalculator.sleepQualityLabel(avgQ.toInt().coerceIn(1, 5))})"
+            "${String.format(Locale.US, "%.1f", avgQ)}/5 (${CycleCalculator.sleepQualityLabel(avgQ.roundToInt().coerceIn(1, 5))})"
         } else {
             "Not logged"
         }
@@ -459,10 +462,8 @@ fun ClinicalReportScreen(
                                     insight = geminiInsight
                                 )
                                 generatedPdfFile = pdf
-                                if (pdf != null) {
-                                    ClinicalPdfExporter.sharePdf(context, pdf)
-                                } else {
-                                    Toast.makeText(context, "Failed to generate PDF", Toast.LENGTH_SHORT).show()
+                                if (pdf == null || !ClinicalPdfExporter.sharePdf(context, pdf)) {
+                                    Toast.makeText(context, "Unable to share PDF report", Toast.LENGTH_SHORT).show()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
@@ -493,9 +494,7 @@ fun ClinicalReportScreen(
                                     insight = geminiInsight
                                 )
                                 generatedPdfFile = pdf
-                                if (pdf != null) {
-                                    ClinicalPdfExporter.viewPdf(context, pdf)
-                                } else {
+                                if (pdf == null || !ClinicalPdfExporter.viewPdf(context, pdf)) {
                                     Toast.makeText(context, "Could not open PDF viewer", Toast.LENGTH_SHORT).show()
                                 }
                             },
@@ -613,7 +612,11 @@ fun ClinicalReportScreen(
                             putExtra(Intent.EXTRA_TITLE, "Calyx Clinical Summary")
                             type = "text/plain"
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, "Share Clinical Text with Doctor"))
+                        runCatching {
+                            context.startActivity(Intent.createChooser(sendIntent, "Share Clinical Text with Doctor"))
+                        }.onFailure {
+                            Toast.makeText(context, "No compatible sharing app found", Toast.LENGTH_SHORT).show()
+                        }
                     },
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),

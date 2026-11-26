@@ -75,9 +75,18 @@ class FirestoreSyncService(
             }
 
             var syncedCount = 0
+            val validPhases = setOf("MENSTRUAL", "FOLLICULAR", "OVULATORY", "LUTEAL")
+            val isoRegex = Regex("^\\d{4}-\\d{2}-\\d{2}$")
             val logsCollection = vaultRef.collection("cycleLogs")
             for (log in logs) {
-                val safeDateId = log.date.take(10)
+                val safeDateId = log.date.trim().take(10)
+                if (!isoRegex.matches(safeDateId)) continue
+                val safePhase = log.phase.uppercase().takeIf { it in validPhases } ?: "FOLLICULAR"
+                val safeFlow = log.flow.trim().take(40).ifEmpty { "NONE" }
+                val safeBbt = log.bbt.toDouble().let { if (it.isFinite()) it.coerceIn(0.0, 45.0) else 0.0 }
+                val safeHrv = log.hrv.coerceIn(0, 300)
+                val safeSleepHours = log.sleepHours.toDouble().let { if (it.isFinite()) it.coerceIn(0.0, 24.0) else 0.0 }
+                val safeSleepQuality = log.sleepQuality.coerceIn(0, 5)
                 val logDocRef = logsCollection.document(safeDateId)
                 activePath = logDocRef.path
                 val existingLog = logDocRef.get().await()
@@ -86,12 +95,12 @@ class FirestoreSyncService(
                         mapOf(
                             "userId" to uid,
                             "date" to safeDateId,
-                            "phase" to log.phase,
-                            "flow" to log.flow,
-                            "bbt" to log.bbt.toDouble(),
-                            "hrv" to log.hrv,
-                            "sleepHours" to log.sleepHours.toDouble(),
-                            "sleepQuality" to log.sleepQuality,
+                            "phase" to safePhase,
+                            "flow" to safeFlow,
+                            "bbt" to safeBbt,
+                            "hrv" to safeHrv,
+                            "sleepHours" to safeSleepHours,
+                            "sleepQuality" to safeSleepQuality,
                             "mood" to log.mood.take(80),
                             "energyLevel" to log.energyLevel.coerceIn(0, 10),
                             "painLevel" to log.painLevel.coerceIn(0, 10),
@@ -104,12 +113,12 @@ class FirestoreSyncService(
                 } else {
                     logDocRef.update(
                         mapOf(
-                            "phase" to log.phase,
-                            "flow" to log.flow,
-                            "bbt" to log.bbt.toDouble(),
-                            "hrv" to log.hrv,
-                            "sleepHours" to log.sleepHours.toDouble(),
-                            "sleepQuality" to log.sleepQuality,
+                            "phase" to safePhase,
+                            "flow" to safeFlow,
+                            "bbt" to safeBbt,
+                            "hrv" to safeHrv,
+                            "sleepHours" to safeSleepHours,
+                            "sleepQuality" to safeSleepQuality,
                             "mood" to log.mood.take(80),
                             "energyLevel" to log.energyLevel.coerceIn(0, 10),
                             "painLevel" to log.painLevel.coerceIn(0, 10),
@@ -124,7 +133,10 @@ class FirestoreSyncService(
 
             val periodsCollection = vaultRef.collection("cyclePeriods")
             for (period in periods) {
-                val periodId = "period_${period.startDate.take(10)}"
+                val safeStart = period.startDate.trim().take(10)
+                val safeEnd = period.endDate.trim().take(10).takeIf { isoRegex.matches(it) } ?: safeStart
+                if (!isoRegex.matches(safeStart)) continue
+                val periodId = "period_$safeStart"
                 val periodDocRef = periodsCollection.document(periodId)
                 activePath = periodDocRef.path
                 val existingPeriod = periodDocRef.get().await()
@@ -132,8 +144,8 @@ class FirestoreSyncService(
                     periodDocRef.set(
                         mapOf(
                             "userId" to uid,
-                            "startDate" to period.startDate.take(10),
-                            "endDate" to period.endDate.take(10),
+                            "startDate" to safeStart,
+                            "endDate" to safeEnd,
                             "cycleLengthDays" to period.cycleLengthDays.coerceIn(14, 90),
                             "periodLengthDays" to period.periodLengthDays.coerceIn(1, 21),
                             "anomalyFlag" to period.isAnomaly,
@@ -145,8 +157,8 @@ class FirestoreSyncService(
                 } else {
                     periodDocRef.update(
                         mapOf(
-                            "startDate" to period.startDate.take(10),
-                            "endDate" to period.endDate.take(10),
+                            "startDate" to safeStart,
+                            "endDate" to safeEnd,
                             "cycleLengthDays" to period.cycleLengthDays.coerceIn(14, 90),
                             "periodLengthDays" to period.periodLengthDays.coerceIn(1, 21),
                             "anomalyFlag" to period.isAnomaly,

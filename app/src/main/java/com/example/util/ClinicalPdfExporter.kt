@@ -27,9 +27,10 @@ object ClinicalPdfExporter {
         insight: HormonalWellnessInsight?
     ): File? {
         val document = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create() // Standard A4 (595 x 842 points)
-        val page = document.startPage(pageInfo)
-        val canvas: Canvas = page.canvas
+        return try {
+            val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create() // Standard A4 (595 x 842 points)
+            val page = document.startPage(pageInfo)
+            val canvas: Canvas = page.canvas
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         val todayStr = SimpleDateFormat("MMMM dd, yyyy • HH:mm", Locale.US).format(Date())
@@ -178,9 +179,8 @@ object ClinicalPdfExporter {
         canvas.drawText("Zero-Knowledge Calyx Haven • Generated locally on-device with no third-party telemetry.", 36f, 814f, paint)
         canvas.drawText("Page 1 of 1 • Calyx Biological Vault", 448f, 814f, paint)
 
-        document.finishPage(page)
+            document.finishPage(page)
 
-        return try {
             val reportsDir = File(context.cacheDir, "reports")
             if (!reportsDir.exists()) reportsDir.mkdirs()
 
@@ -190,46 +190,52 @@ object ClinicalPdfExporter {
                 document.writeTo(outputStream)
                 outputStream.flush()
             }
-            document.close()
             pdfFile
         } catch (e: Exception) {
             e.printStackTrace()
-            document.close()
             null
+        } finally {
+            document.close()
         }
     }
 
-    fun sharePdf(context: Context, pdfFile: File) {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            pdfFile
-        )
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/pdf"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Calyx Clinical Gynecological Summary")
-            putExtra(Intent.EXTRA_TEXT, "Attached is my confidential Calyx Clinical Gynecological Health Report.")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        val chooser = Intent.createChooser(shareIntent, "Share Clinical PDF Report")
-        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+    fun sharePdf(context: Context, pdfFile: File): Boolean {
+        return runCatching {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                pdfFile
+            )
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Calyx Clinical Gynecological Summary")
+                putExtra(Intent.EXTRA_TEXT, "Attached is my confidential Calyx Clinical Gynecological Health Report.")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(shareIntent, "Share Clinical PDF Report")
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(chooser)
+            true
+        }.getOrDefault(false)
     }
 
-    fun viewPdf(context: Context, pdfFile: File) {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            pdfFile
-        )
-        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/pdf")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val chooser = Intent.createChooser(viewIntent, "Open Clinical PDF")
-        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+    fun viewPdf(context: Context, pdfFile: File): Boolean {
+        return runCatching {
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                pdfFile
+            )
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val chooser = Intent.createChooser(viewIntent, "Open Clinical PDF")
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(chooser)
+            true
+        }.getOrDefault(false)
     }
 }
