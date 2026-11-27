@@ -14,8 +14,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -235,9 +237,7 @@ fun HavenSecurityScreen(
             onDismissRequest = { showExportedBackupDialog = false },
             title = { Text(stringResource(R.string.encrypted_backup_ready_title)) },
             text = {
-                Text(
-                    "Your cycle logs, periods, and symptoms have been encrypted using AES-256-GCM bound to your 24-word recovery phrase and copied to clipboard."
-                )
+                Text(stringResource(R.string.encrypted_backup_ready_desc))
             },
             confirmButton = {
                 Button(
@@ -265,7 +265,7 @@ fun HavenSecurityScreen(
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Share")
+                        Text(stringResource(R.string.share))
                     }
                 }
             }
@@ -379,14 +379,15 @@ fun HavenSecurityScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f, fill = false)) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.haven_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         letterSpacing = 1.5.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = stringResource(R.string.haven_subtitle),
@@ -550,34 +551,43 @@ fun HavenSecurityScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         val reminderHours = listOf(8 to "8:00 AM", 12 to "12:00 PM", 20 to "8:00 PM", 21 to "9:00 PM")
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            reminderHours.forEach { (hour, label) ->
-                                val isSelected = reminderHour24 == hour
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (isSelected) CalyxSecondary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
-                                    border = BorderStroke(1.dp, if (isSelected) CalyxSecondary else Color.Transparent),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable {
-                                            HapticUtil.performHeartbeat(context)
-                                            onSetReminderHour(hour)
-                                        }
+                            reminderHours.chunked(2).forEach { pair ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier.padding(vertical = 7.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontSize = 10.sp,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (isSelected) CalyxSecondary else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                    pair.forEach { (hour, label) ->
+                                        val isSelected = reminderHour24 == hour
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (isSelected) CalyxSecondary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
+                                            border = BorderStroke(1.dp, if (isSelected) CalyxSecondary else Color.Transparent),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 44.dp)
+                                                .clickable {
+                                                    HapticUtil.performHeartbeat(context)
+                                                    onSetReminderHour(hour)
+                                                }
+                                        ) {
+                                            Box(
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (isSelected) CalyxSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -627,12 +637,22 @@ fun HavenSecurityScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(imageVector = Icons.Default.Fingerprint, contentDescription = "Biometric", tint = primaryColor, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(stringResource(R.string.biometric_auth), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = stringResource(R.string.biometric_auth),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-
+                        Spacer(modifier = Modifier.width(8.dp))
                         Switch(
                             checked = biometricEnabled,
                             onCheckedChange = { enabled ->
@@ -660,6 +680,7 @@ fun HavenSecurityScreen(
                                 border = BorderStroke(1.dp, if (isSelected) primaryColor else Color.Transparent),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
                                     .clickable {
                                         HapticUtil.performHeartbeat(context)
                                         lockTimeoutMinutes = minutes
@@ -668,7 +689,7 @@ fun HavenSecurityScreen(
                                     }
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -676,7 +697,9 @@ fun HavenSecurityScreen(
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 11.sp,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -834,21 +857,24 @@ fun HavenSecurityScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        val pinLengthErr = stringResource(R.string.haven_pin_length_error)
+                        val pinMatchErr = stringResource(R.string.haven_pin_match_error)
+                        val pinSavedMsg = stringResource(R.string.haven_pin_save_success)
                         Button(
                             onClick = {
                                 HapticUtil.performHeartbeat(context)
                                 if (primaryPinInput.isEmpty() && decoyPinInput.isEmpty()) {
-                                    pinErrorText = "Enter a 4-digit Primary or Decoy PIN to update"
+                                    pinErrorText = pinLengthErr
                                     return@Button
                                 }
                                 if ((primaryPinInput.isNotEmpty() && primaryPinInput.length != 4) ||
                                     (decoyPinInput.isNotEmpty() && decoyPinInput.length != 4)
                                 ) {
-                                    pinErrorText = "PINs must be exactly 4 numeric digits"
+                                    pinErrorText = pinLengthErr
                                     return@Button
                                 }
                                 if (primaryPinInput.isNotEmpty() && primaryPinInput == decoyPinInput) {
-                                    pinErrorText = "Primary and Decoy PINs must be different"
+                                    pinErrorText = pinMatchErr
                                     return@Button
                                 }
 
@@ -862,7 +888,7 @@ fun HavenSecurityScreen(
                                 } else current.decoyPinHash
 
                                 if (newPrimaryHash == newDecoyHash) {
-                                    pinErrorText = "Primary and Decoy PINs cannot match"
+                                    pinErrorText = pinMatchErr
                                     return@Button
                                 }
 
@@ -879,12 +905,14 @@ fun HavenSecurityScreen(
                                 decoyPinInput = ""
                                 pinErrorText = null
                                 pinSavedStatus = true
+                                Toast.makeText(context, pinSavedMsg, Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = CalyxSecondary),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(42.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("save_pins_button")
                         ) {
                             Icon(
@@ -893,7 +921,12 @@ fun HavenSecurityScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = if (pinSavedStatus) stringResource(R.string.checkin_saved) else stringResource(R.string.save_pins), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = if (pinSavedStatus) stringResource(R.string.checkin_saved) else stringResource(R.string.save_pins),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         if (onTestDecoyMode != null) {
@@ -903,14 +936,20 @@ fun HavenSecurityScreen(
                                     onTestDecoyMode()
                                 },
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(42.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .testTag("test_decoy_button")
                             ) {
                                 Icon(imageVector = Icons.Default.PlayArrow, contentDescription = "Test Decoy", modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(text = stringResource(R.string.test_decoy), style = MaterialTheme.typography.labelMedium)
+                                Text(
+                                    text = stringResource(R.string.test_decoy),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -938,14 +977,20 @@ fun HavenSecurityScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(42.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("view_seed_phrase_button")
                         ) {
                             Icon(imageVector = Icons.Default.Key, contentDescription = "View Key", modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = stringResource(R.string.recovery_vault_title), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = stringResource(R.string.recovery_vault_title),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         OutlinedButton(
@@ -975,14 +1020,20 @@ fun HavenSecurityScreen(
                                 }
                             },
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(42.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("export_backup_button")
                         ) {
                             Icon(imageVector = Icons.Default.Upload, contentDescription = "Export", modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(text = stringResource(R.string.export_backup), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = stringResource(R.string.export_backup),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
 
@@ -995,9 +1046,10 @@ fun HavenSecurityScreen(
                                 showRestoreBackupDialog = true
                             },
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(42.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("restore_backup_button")
                         ) {
                             Icon(imageVector = Icons.Default.Download, contentDescription = "Restore", tint = CalyxSecondary, modifier = Modifier.size(16.dp))
@@ -1005,7 +1057,9 @@ fun HavenSecurityScreen(
                             Text(
                                 text = stringResource(R.string.restore_backup),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = CalyxSecondary
+                                color = CalyxSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -1020,9 +1074,10 @@ fun HavenSecurityScreen(
                             enabled = !isSyncing,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(42.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("firestore_sync_button")
                         ) {
                             Icon(imageVector = Icons.Default.CloudSync, contentDescription = "Sync", tint = primaryColor, modifier = Modifier.size(16.dp))
@@ -1030,7 +1085,9 @@ fun HavenSecurityScreen(
                             Text(
                                 text = if (isSyncing) "Syncing..." else stringResource(R.string.sync_cloud_vault),
                                 style = MaterialTheme.typography.labelMedium,
-                                color = primaryColor
+                                color = primaryColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -1071,16 +1128,16 @@ fun HavenSecurityScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = "AI Engine & BYOK Key",
+                                    text = stringResource(R.string.haven_ai_byok_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
                                     text = when {
-                                        aiQuota.hasByokKey -> "Personal Gemini Key Active (Direct Pass-Through)"
-                                        aiQuota.hasBundledKey -> "Free Tier: ${aiQuota.remainingCredits}/${aiQuota.effectiveDailyLimit} left today"
-                                        else -> "Local Clinical Engine (0 Cloud Cost)"
+                                        aiQuota.hasByokKey -> stringResource(R.string.haven_byok_active_desc)
+                                        aiQuota.hasBundledKey -> stringResource(R.string.haven_byok_free_desc, aiQuota.remainingCredits, aiQuota.effectiveDailyLimit)
+                                        else -> stringResource(R.string.haven_byok_local_desc)
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (aiQuota.hasByokKey) CalyxSecondary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1140,8 +1197,8 @@ fun HavenSecurityScreen(
                             byokKeyInput = it.trim()
                             byokStatusText = null
                         },
-                        label = { Text("Your Free Gemini API Key (Optional BYOK)", fontSize = 11.sp) },
-                        placeholder = { Text("Paste key from aistudio.google.com", fontSize = 11.sp) },
+                        label = { Text(stringResource(R.string.haven_byok_input_label), fontSize = 11.sp) },
+                        placeholder = { Text(stringResource(R.string.haven_byok_input_placeholder), fontSize = 11.sp) },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier
@@ -1160,6 +1217,9 @@ fun HavenSecurityScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    val byokSavedMsg = stringResource(R.string.haven_byok_saved_msg)
+                    val byokInvalidMsg = stringResource(R.string.haven_byok_invalid_msg)
+                    val byokRemovedMsg = stringResource(R.string.haven_byok_removed_msg)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1178,10 +1238,10 @@ fun HavenSecurityScreen(
                                             if (ok) {
                                                 byokKeyInput = ""
                                                 byokStatusIsError = false
-                                                byokStatusText = "Personal Gemini key encrypted locally on device"
+                                                byokStatusText = byokSavedMsg
                                             } else {
                                                 byokStatusIsError = true
-                                                byokStatusText = "Enter a valid Gemini API key (20+ chars, no spaces)"
+                                                byokStatusText = byokInvalidMsg
                                             }
                                         } finally {
                                             isSavingByok = false
@@ -1192,12 +1252,18 @@ fun HavenSecurityScreen(
                             enabled = !isSavingByok && byokKeyInput.isNotBlank(),
                             colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .height(42.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("save_byok_key_button")
                         ) {
-                            Text(if (isSavingByok) "Saving..." else "Save BYOK Key", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = stringResource(R.string.haven_byok_save_btn),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         if (aiQuota.hasByokKey) {
@@ -1206,15 +1272,22 @@ fun HavenSecurityScreen(
                                     HapticUtil.performHeartbeat(context)
                                     AiQuotaManager.clearByokKey()
                                     byokStatusIsError = false
-                                    byokStatusText = "Personal key removed — reverted to local/free tier"
+                                    byokStatusText = byokRemovedMsg
                                 },
                                 shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(42.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .testTag("clear_byok_key_button")
                             ) {
-                                Text("Remove Key", style = MaterialTheme.typography.labelMedium, color = CalyxRose)
+                                Text(
+                                    text = stringResource(R.string.haven_byok_remove_btn),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = CalyxRose,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
@@ -1244,7 +1317,7 @@ fun HavenSecurityScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = userEmail?.let { "Google Account: $it" } ?: "Google Account Active",
+                                text = userEmail ?: stringResource(R.string.google_account_active),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -1259,7 +1332,7 @@ fun HavenSecurityScreen(
                                     },
                                     modifier = Modifier.testTag("google_sign_out_button")
                                 ) {
-                                    Text("Sign Out", color = CalyxRose, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.google_sign_out), color = CalyxRose, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1353,17 +1426,22 @@ fun HavenSecurityScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(imageVector = Icons.Default.Warning, contentDescription = "Advanced", tint = CalyxRose, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = stringResource(R.string.advanced_danger_zone),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                color = CalyxRose
+                                color = CalyxRose,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-
+                        Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             imageVector = if (showAdvancedDangerZone) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
                             contentDescription = "Expand",

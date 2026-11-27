@@ -1,5 +1,5 @@
 ﻿"Language Code","Language Name","Title (<= 30 chars)","Short Description (<= 80 chars)","Full Description (<= 4000 chars)"
-"en-US","English (United States)","Calyx: Cycle & Hormone Sync","Private cycle tracking, 30-day mood & energy trends, and biomarker insights.","Calyx is a privacy-first menstrual cycle and circadian rhythm companion designed to help you understand your body, track 30-day mood and energy trends, and align daily habits with your hormonal rhythm.
+"en-US","English (United States)","Calyx: Cycle & Hormone Sync","Private cycle tracking, 0-token phase playbook, mood trends & biomarkers.","Calyx is a privacy-first menstrual cycle and circadian rhythm companion designed to help you understand your body, track 30-day mood and energy trends, and align daily habits with your hormonal rhythm.
 
 CIRCADIAN & CYCLE SYNCHRONIZATION
 Track your position across the four natural phases of your cycle with an interactive Orbit Dial, Energy Wave canvas, and monthly Cycle Calendar:
@@ -20,9 +20,10 @@ Record essential health signals in seconds via quick check-ins or voice-to-sympt
 • Multi-Cycle Symptom Patterns & BBT Shift Charts: Correlate sleep quality, basal temperature spikes, and energy across cycles
 • Clinical Anomaly Monitor: Track cycle regularity and thermal shifts
 
-SMART HORMONAL GUIDANCE & AI TRANSPARENCY
-• Personalized phase protocols for athletic training, nutrition, and circadian sleep
-• Transparent 3-Tier AI Engine: Live non-blocking quota status pill, Eco Lite mode, always-free on-device local clinical analysis, and optional personal Gemini API key (BYOK) pass-through
+PHASE PLAYBOOK & DETERMINISTIC LOCAL ENGINE
+• 0-Token Phase Insight Playbook: Tailored health, fitness, and nutrition protocols calibrated to your exact cycle phase with zero cloud tokens
+• Deterministic Local Prediction Engine: Historical symptom and cycle analysis forecasts your next phase and fertile window entirely on-device
+• Transparent 3-Tier AI System: Live non-blocking quota status pill, Eco Lite mode, always-free local analysis, and optional Gemini API key (BYOK) pass-through
 
 CLINICAL REPORT & DOCTOR EXPORT
 • Generate comprehensive A4 medical-grade PDF summaries with biphasic temperature analysis and physician-ready transcripts

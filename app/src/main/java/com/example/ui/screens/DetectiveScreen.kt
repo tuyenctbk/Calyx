@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +46,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -133,9 +135,9 @@ fun DetectiveScreen(
     )
 
     val (anomalyTitle, anomalyColor, anomalyIcon) = when (cycleSnapshot.anomalyStatus) {
-        AnomalyStatus.INSUFFICIENT_DATA -> Triple("Anomaly Monitor: Awaiting Data", CalyxTertiary, Icons.Default.Info)
-        AnomalyStatus.NORMAL -> Triple("Anomaly Monitor: Normal", CalyxSecondary, Icons.Default.CheckCircle)
-        AnomalyStatus.ATTENTION -> Triple("Anomaly Monitor: Review Suggested", CalyxRose, Icons.Default.Warning)
+        AnomalyStatus.INSUFFICIENT_DATA -> Triple(stringResource(R.string.detective_anomaly_insufficient), CalyxTertiary, Icons.Default.Info)
+        AnomalyStatus.NORMAL -> Triple(stringResource(R.string.detective_anomaly_normal), CalyxSecondary, Icons.Default.CheckCircle)
+        AnomalyStatus.ATTENTION -> Triple(stringResource(R.string.detective_anomaly_attention), CalyxRose, Icons.Default.Warning)
     }
 
     Box(
@@ -157,14 +159,15 @@ fun DetectiveScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f, fill = false)) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.detective_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         letterSpacing = 1.5.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = stringResource(R.string.detective_subtitle),
@@ -181,6 +184,8 @@ fun DetectiveScreen(
                     shape = CircleShape,
                     color = CalyxSecondary.copy(alpha = 0.15f),
                     modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .defaultMinSize(minHeight = 36.dp)
                         .clickable {
                             HapticUtil.performHeartbeat(context)
                             showQuotaSheet = true
@@ -188,7 +193,7 @@ fun DetectiveScreen(
                         .testTag("detective_ai_tier_badge")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -241,19 +246,20 @@ fun DetectiveScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "LOCAL PHASE FORECAST ENGINE",
+                                text = stringResource(R.string.detective_local_engine_title).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CalyxSecondary,
                                 letterSpacing = 1.2.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Next: ${cyclePrediction.nextPhase.displayName} in ${cyclePrediction.daysUntilNextPhase}d",
+                                text = "${stringResource(cyclePrediction.nextPhase.nameResId)} • ${cyclePrediction.daysUntilNextPhase}d",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Surface(
                             shape = CircleShape,
                             color = CalyxSecondary.copy(alpha = 0.16f)
@@ -263,6 +269,8 @@ fun DetectiveScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = CalyxSecondary,
+                                maxLines = 1,
+                                softWrap = false,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
@@ -325,7 +333,10 @@ fun DetectiveScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(32.dp)
@@ -342,12 +353,16 @@ fun DetectiveScreen(
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Trigger Correlation",
+                                text = stringResource(R.string.detective_trigger_correlation),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Button(
                             onClick = {
@@ -373,7 +388,7 @@ fun DetectiveScreen(
                             shape = RoundedCornerShape(14.dp),
                             enabled = !isAnalyzing,
                             modifier = Modifier
-                                .height(36.dp)
+                                .defaultMinSize(minHeight = 40.dp)
                                 .testTag("analyze_triggers_button")
                         ) {
                             if (isAnalyzing) {
@@ -385,11 +400,16 @@ fun DetectiveScreen(
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Re-analyze",
+                                    contentDescription = stringResource(R.string.recheck),
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(text = "Re-check", style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    text = stringResource(R.string.recheck),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }
@@ -422,7 +442,7 @@ fun DetectiveScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Icon(
                                 imageVector = Icons.Default.Info,
-                                contentDescription = "View Full Analysis",
+                                contentDescription = stringResource(R.string.detective_full_analysis_title),
                                 tint = primaryColor,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -432,7 +452,7 @@ fun DetectiveScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
-                        text = "CORRELATION CLUSTERS",
+                        text = stringResource(R.string.custom_tags_title),
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 10.sp,
                         color = primaryColor,
@@ -517,13 +537,13 @@ fun DetectiveScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "Consultation",
+                            contentDescription = stringResource(R.string.detective_ask_consultation),
                             tint = CalyxTertiary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Ask AI Consultation",
+                            text = stringResource(R.string.detective_ask_consultation),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.SemiBold
@@ -623,7 +643,7 @@ fun DetectiveScreen(
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
-                                                text = if (turn.isUser) "YOU" else "DETECTIVE",
+                                                text = if (turn.isUser) stringResource(R.string.detective_you) else stringResource(R.string.detective_assistant),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontSize = 9.sp,
                                                 fontWeight = FontWeight.Bold,
@@ -650,7 +670,7 @@ fun DetectiveScreen(
                                         if (!turn.isUser && turn.text.length > 120) {
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
-                                                text = "Read Full Response ↗",
+                                                text = stringResource(R.string.detective_read_full_response),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = primaryColor,
                                                 fontWeight = FontWeight.Bold
@@ -737,7 +757,7 @@ fun DetectiveScreen(
                     Icon(imageVector = Icons.Default.Psychology, contentDescription = null, tint = primaryColor, modifier = Modifier.size(22.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "TRIGGER CORRELATION REPORT",
+                        text = stringResource(R.string.detective_full_analysis_title).uppercase(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = primaryColor,
@@ -775,7 +795,7 @@ fun DetectiveScreen(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "AI Clinical Consultation",
+                    text = stringResource(R.string.detective_full_consultation_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = primaryColor
@@ -813,7 +833,7 @@ fun DetectiveScreen(
                     Icon(imageVector = anomalyIcon, contentDescription = null, tint = anomalyColor, modifier = Modifier.size(22.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Clinical Anomaly Tracking",
+                        text = stringResource(R.string.detective_anomaly_dialog_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface

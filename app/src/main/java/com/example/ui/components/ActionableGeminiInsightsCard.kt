@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -106,7 +108,7 @@ fun ActionableGeminiInsightsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -124,22 +126,28 @@ fun ActionableGeminiInsightsCard(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "GEMINI INTELLIGENCE",
+                            text = stringResource(R.string.gemini_insights_subtitle).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = CalyxPrimary,
                             letterSpacing = 1.2.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Hormonal Blueprint",
+                            text = stringResource(R.string.gemini_insights_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (isLoading) {
@@ -156,7 +164,9 @@ fun ActionableGeminiInsightsCard(
                                     HapticUtil.performHeartbeat(context)
                                     showFullScienceSheet = true
                                 },
-                                modifier = Modifier.size(32.dp).testTag("gemini_info_hint_button")
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("gemini_info_hint_button")
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Info,
@@ -165,25 +175,29 @@ fun ActionableGeminiInsightsCard(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(4.dp))
                         }
 
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.clickable {
+                        IconButton(
+                            onClick = {
                                 HapticUtil.performHeartbeat(context)
                                 onRefresh()
-                            }
+                            },
+                            modifier = Modifier.minimumInteractiveComponentSize()
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Refresh,
-                                contentDescription = "Refresh Insight",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            Box(
                                 modifier = Modifier
-                                    .padding(6.dp)
-                                    .size(16.dp)
-                            )
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = stringResource(R.string.refresh_guidance),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -193,7 +207,7 @@ fun ActionableGeminiInsightsCard(
 
             if (insight == null && !isLoading) {
                 Text(
-                    text = "Personalizing recommendations...",
+                    text = stringResource(R.string.gemini_analyzing),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -239,11 +253,12 @@ fun ActionableGeminiInsightsCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Spacer(modifier = Modifier.width(6.dp))
                         Icon(
                             imageVector = Icons.Default.Info,
-                            contentDescription = "Read Details",
+                            contentDescription = stringResource(R.string.view_details),
                             tint = CalyxPrimary.copy(alpha = 0.7f),
-                            modifier = Modifier.size(15.dp).padding(start = 4.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                     }
                 }
@@ -251,28 +266,30 @@ fun ActionableGeminiInsightsCard(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Actionable Pillars with Tap to View Hint Dialog
+                val trainingTitleStr = stringResource(R.string.training_title)
+                val nutritionTitleStr = stringResource(R.string.nutrition_title)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ActionPillCard(
                         icon = Icons.AutoMirrored.Filled.DirectionsRun,
-                        title = "TRAINING",
+                        title = trainingTitleStr.uppercase(),
                         desc = insight.fitnessRecommendation,
                         tint = CalyxSecondary,
                         onOpenHint = {
-                            selectedPillTitle = "Phase Training Protocol"
+                            selectedPillTitle = trainingTitleStr
                             selectedPillDetail = insight.fitnessRecommendation
                         },
                         modifier = Modifier.weight(1f)
                     )
                     ActionPillCard(
                         icon = Icons.Default.Restaurant,
-                        title = "NUTRITION",
+                        title = nutritionTitleStr.uppercase(),
                         desc = insight.nutritionGuidance,
                         tint = CalyxTertiary,
                         onOpenHint = {
-                            selectedPillTitle = "Endocrine Nutrition Guidance"
+                            selectedPillTitle = nutritionTitleStr
                             selectedPillDetail = insight.nutritionGuidance
                         },
                         modifier = Modifier.weight(1f)
@@ -308,7 +325,7 @@ fun ActionableGeminiInsightsCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "ENDOCRINE SCIENCE",
+                            text = stringResource(R.string.gemini_insights_title).uppercase(),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = CalyxPrimary,
@@ -321,7 +338,7 @@ fun ActionableGeminiInsightsCard(
 
                 // Phase Overview
                 Text(
-                    text = "Current Phase Overview",
+                    text = stringResource(currentPhase.nameResId),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -338,7 +355,7 @@ fun ActionableGeminiInsightsCard(
 
                 // Biomarker & Endocrine Pathways
                 Text(
-                    text = "Biomarker & Hormonal Pathways",
+                    text = stringResource(R.string.biomarkers_title),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = CalyxPrimary
@@ -355,7 +372,7 @@ fun ActionableGeminiInsightsCard(
 
                 // Circadian Sleep & Recovery Protocol
                 Text(
-                    text = "Circadian Sleep & Recovery Protocol",
+                    text = stringResource(R.string.sleep_title),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = CalyxRose
@@ -375,10 +392,14 @@ fun ActionableGeminiInsightsCard(
                     color = CalyxPrimary,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .clickable { showFullScienceSheet = false }
                 ) {
                     Box(
-                        modifier = Modifier.padding(vertical = 10.dp),
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .padding(vertical = 12.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -462,7 +483,10 @@ private fun ActionPillCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
@@ -476,12 +500,15 @@ private fun ActionPillCard(
                         fontSize = 10.sp,
                         color = tint,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
+                        letterSpacing = 0.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = Icons.Default.Info,
-                    contentDescription = "Hint",
+                    contentDescription = stringResource(R.string.info_hint),
                     tint = tint.copy(alpha = 0.7f),
                     modifier = Modifier.size(12.dp)
                 )

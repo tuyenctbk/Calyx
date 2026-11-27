@@ -189,7 +189,8 @@ class ExampleRobolectricTest {
     val repo = com.example.data.repository.CalyxRepository(
         dao = db.calyxDao(),
         symptomDao = db.dailySymptomDao(),
-        cycleSymptomDao = db.cycleSymptomDao()
+        cycleSymptomDao = db.cycleSymptomDao(),
+        healthMarkerDao = db.personalizedHealthMarkerDao()
     )
 
     val payload = com.example.util.VaultBackupPayload(
@@ -277,7 +278,8 @@ class ExampleRobolectricTest {
     val repo = com.example.data.repository.CalyxRepository(
         dao = db.calyxDao(),
         symptomDao = db.dailySymptomDao(),
-        cycleSymptomDao = db.cycleSymptomDao()
+        cycleSymptomDao = db.cycleSymptomDao(),
+        healthMarkerDao = db.personalizedHealthMarkerDao()
     )
 
     // Inserting two periods with the same startDate updates in place rather than duplicating
@@ -314,6 +316,156 @@ class ExampleRobolectricTest {
     assertEquals("", db.cycleSymptomDao().getCycleSymptomByDateDirect("2026-11-24")?.customTags)
 
     db.close()
+  }
+
+  @Test
+  fun `verify room v5 cycle history symptom logs and personalized health markers dao crud`() = kotlinx.coroutines.runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = androidx.room.Room.inMemoryDatabaseBuilder(
+        context,
+        com.example.data.local.CalyxDatabase::class.java
+    ).allowMainThreadQueries().build()
+
+    val calyxDao = db.calyxDao()
+    val cycleSymptomDao = db.cycleSymptomDao()
+    val markerDao = db.personalizedHealthMarkerDao()
+    val repo = com.example.data.repository.CalyxRepository(
+        dao = calyxDao,
+        symptomDao = db.dailySymptomDao(),
+        cycleSymptomDao = cycleSymptomDao,
+        healthMarkerDao = markerDao
+    )
+
+    // 1. Menstrual cycle history CRUD
+    val periodId1 = calyxDao.insertPeriod(
+        com.example.data.local.entities.CyclePeriodEntity(
+            startDate = "2026-09-01",
+            endDate = "2026-09-05",
+            cycleLengthDays = 29,
+            periodLengthDays = 5
+        )
+    )
+    calyxDao.insertPeriod(
+        com.example.data.local.entities.CyclePeriodEntity(
+            startDate = "2026-09-30",
+            endDate = "2026-10-04",
+            cycleLengthDays = 28,
+            periodLengthDays = 5
+        )
+    )
+    assertEquals(2, calyxDao.getPeriodCount().first())
+    assertEquals("2026-09-01", calyxDao.getPeriodById(periodId1)?.startDate)
+    calyxDao.deletePeriodById(periodId1)
+    assertEquals(1, calyxDao.getPeriodCount().first())
+    assertEquals(null, calyxDao.getPeriodById(periodId1))
+
+    // 2. Symptom logs via CycleSymptomDao
+    cycleSymptomDao.insertCycleSymptom(
+        com.example.data.local.entities.CycleSymptom.validated(
+            date = "2026-10-03",
+            mood = 4,
+            energy = 3,
+            sleepQuality = 5,
+            notes = "Rested well",
+            customTags = "Magnesium"
+        )
+    )
+    val symptomEntry = cycleSymptomDao.getCycleSymptomByDateDirect("2026-10-03")
+    assertEquals(4, symptomEntry?.mood)
+    assertEquals(5, symptomEntry?.sleepQuality)
+
+    // 3. Personalized health markers CRUD, uniqueness on (marker_key, recorded_date), and category/range queries
+    val ferritin1 = com.example.data.local.entities.PersonalizedHealthMarkerEntity.validated(
+        markerKey = "Serum Ferritin!!",
+        displayName = "Ferritin",
+        category = com.example.data.local.entities.HealthMarkerCategory.NUTRIENT,
+        numericValue = 48.5f,
+        unit = "ng/mL",
+        targetMin = 80f,
+        targetMax = 30f, // intentionally inverted to verify auto-ordering
+        recordedDate = "2026-10-03",
+        phase = com.example.data.local.entities.CyclePhase.MENSTRUAL.name,
+        notes = "Fasting morning lab",
+        isBaseline = true
+    )
+    repo.upsertHealthMarker(ferritin1)
+    repo.upsertHealthMarker(ferritin1.copy(numericValue = 54.0f)) // updates same date in place
+
+    repo.upsertHealthMarker(
+        com.example.data.local.entities.PersonalizedHealthMarkerEntity.validated(
+            markerKey = "lh_surge",
+            displayName = "LH Peak",
+            category = com.example.data.local.entities.HealthMarkerCategory.HORMONAL,
+            numericValue = 42.0f,
+            unit = "mIU/mL",
+            targetMin = 20f,
+            targetMax = 80f,
+            recordedDate = "2026-10-14",
+            phase = com.example.data.local.entities.CyclePhase.OVULATORY.name,
+            isBaseline = false
+        )
+    )
+
+    assertEquals(2, markerDao.getMarkerCount().first())
+    val storedFerritin = markerDao.getMarkerForDateDirect("serum_ferritin", "2026-10-03")
+    assertEquals(54.0f, storedFerritin?.numericValue ?: 0f, 0.01f)
+    assertEquals(30f, storedFerritin?.targetMin ?: 0f, 0.01f)
+    assertEquals(80f, storedFerritin?.targetMax ?: 0f, 0.01f)
+
+    assertEquals(1, markerDao.getMarkersByCategory("HORMONAL").first().size)
+    assertEquals(1, markerDao.getLatestBaselines().first().size)
+    assertEquals(1, markerDao.getMarkersInRange("2026-10-10", "2026-10-20").first().size)
+    assertEquals(1, markerDao.getMarkerHistory("serum_ferritin").first().size)
+
+    // Backup payload round-trip + clearAllData
+    val payload = com.example.util.VaultBackupPayload(
+        personalizedHealthMarkers = listOf(storedFerritin!!)
+    )
+    repo.clearAllData()
+    assertEquals(0, markerDao.getMarkerCount().first())
+    assertEquals(0, calyxDao.getPeriodCount().first())
+    repo.restoreBackup(payload)
+    assertEquals(1, markerDao.getMarkerCount().first())
+
+    db.close()
+  }
+
+  @Test
+  fun `verify migration 4 to 5 creates personalized health markers table and unique index`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val dbFile = context.getDatabasePath("calyx_migration_4_5_test.db")
+    if (dbFile.exists()) dbFile.delete()
+
+    val config = androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context)
+        .name(dbFile.absolutePath)
+        .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(4) {
+            override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `cycle_logs` (`date` TEXT NOT NULL PRIMARY KEY)")
+            }
+            override fun onUpgrade(db: androidx.sqlite.db.SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+        })
+        .build()
+    val helper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(config)
+    val sqliteDb = helper.writableDatabase
+    com.example.data.local.CalyxDatabase.MIGRATION_4_5.migrate(sqliteDb)
+
+    sqliteDb.execSQL(
+        """
+        INSERT INTO personalized_health_markers
+        (marker_key, display_name, category, numeric_value, unit, target_min, target_max, recorded_date, phase, notes, is_baseline, updated_at)
+        VALUES ('resting_hr', 'Resting HR', 'AUTONOMIC', 58.0, 'bpm', 50.0, 70.0, '2026-11-26', 'FOLLICULAR', 'Morning wake', 1, 1700000000)
+        """.trimIndent()
+    )
+
+    val cursor = sqliteDb.query("SELECT marker_key, numeric_value, is_baseline FROM personalized_health_markers")
+    assertTrue(cursor.moveToFirst())
+    assertEquals("resting_hr", cursor.getString(0))
+    assertEquals(58.0f, cursor.getFloat(1), 0.01f)
+    assertEquals(1, cursor.getInt(2))
+    cursor.close()
+    sqliteDb.close()
+    helper.close()
+    dbFile.delete()
   }
 }
 

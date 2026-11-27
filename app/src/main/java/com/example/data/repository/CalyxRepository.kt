@@ -3,10 +3,13 @@ package com.example.data.repository
 import com.example.data.local.dao.CalyxDao
 import com.example.data.local.dao.CycleSymptomDao
 import com.example.data.local.dao.DailySymptomDao
+import com.example.data.local.dao.PersonalizedHealthMarkerDao
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePeriodEntity
 import com.example.data.local.entities.CycleSymptom
 import com.example.data.local.entities.DailySymptomLogEntity
+import com.example.data.local.entities.HealthMarkerCategory
+import com.example.data.local.entities.PersonalizedHealthMarkerEntity
 import com.example.data.local.entities.SecurityEntity
 import com.example.util.CycleCalculator
 import com.example.util.SeedPhraseGenerator
@@ -17,7 +20,8 @@ import kotlinx.coroutines.flow.flowOf
 class CalyxRepository(
     private val dao: CalyxDao,
     private val symptomDao: DailySymptomDao? = null,
-    private val cycleSymptomDao: CycleSymptomDao? = null
+    private val cycleSymptomDao: CycleSymptomDao? = null,
+    private val healthMarkerDao: PersonalizedHealthMarkerDao? = null
 ) {
 
     val allLogs: Flow<List<CycleLogEntity>> = dao.getAllLogs()
@@ -27,6 +31,10 @@ class CalyxRepository(
         symptomDao?.getAllSymptomLogs() ?: flowOf(emptyList())
     val allCycleSymptoms: Flow<List<CycleSymptom>> =
         cycleSymptomDao?.getAllCycleSymptoms() ?: flowOf(emptyList())
+    val allHealthMarkers: Flow<List<PersonalizedHealthMarkerEntity>> =
+        healthMarkerDao?.getAllMarkers() ?: flowOf(emptyList())
+    val baselineHealthMarkers: Flow<List<PersonalizedHealthMarkerEntity>> =
+        healthMarkerDao?.getLatestBaselines() ?: flowOf(emptyList())
     val averageSleepQuality: Flow<Float?> =
         symptomDao?.getAverageSleepQuality() ?: flowOf(null)
 
@@ -209,6 +217,35 @@ class CalyxRepository(
 
     suspend fun saveSecuritySettings(settings: SecurityEntity) = dao.saveSecuritySettings(settings)
 
+    fun getHealthMarkersByCategory(category: HealthMarkerCategory): Flow<List<PersonalizedHealthMarkerEntity>> =
+        healthMarkerDao?.getMarkersByCategory(category.name) ?: flowOf(emptyList())
+
+    suspend fun upsertHealthMarker(marker: PersonalizedHealthMarkerEntity): Long {
+        val mDao = healthMarkerDao ?: return -1L
+        val category = HealthMarkerCategory.entries.firstOrNull { it.name == marker.category }
+            ?: HealthMarkerCategory.CUSTOM
+        val sanitized = PersonalizedHealthMarkerEntity.validated(
+            markerKey = marker.markerKey,
+            displayName = marker.displayName,
+            category = category,
+            numericValue = marker.numericValue,
+            unit = marker.unit,
+            targetMin = marker.targetMin,
+            targetMax = marker.targetMax,
+            recordedDate = marker.recordedDate,
+            phase = marker.phase,
+            notes = marker.notes,
+            isBaseline = marker.isBaseline,
+            id = marker.id
+        )
+        val existing = mDao.getMarkerForDateDirect(sanitized.markerKey, sanitized.recordedDate)
+        return mDao.upsertMarker(sanitized.copy(id = existing?.id ?: sanitized.id))
+    }
+
+    suspend fun deleteHealthMarkerById(id: Long) {
+        healthMarkerDao?.deleteMarkerById(id)
+    }
+
     suspend fun restoreBackup(payload: VaultBackupPayload): Int {
         var restoredCount = 0
         val existingPeriodsByStart = dao.getAllPeriodsDirect().associateBy { it.startDate }
@@ -246,6 +283,10 @@ class CalyxRepository(
             }
             restoredCount++
         }
+        payload.personalizedHealthMarkers.forEach { marker ->
+            upsertHealthMarker(marker)
+            restoredCount++
+        }
         return restoredCount
     }
 
@@ -254,6 +295,7 @@ class CalyxRepository(
         dao.clearPeriods()
         symptomDao?.clearAllSymptomLogs()
         cycleSymptomDao?.clearAllCycleSymptoms()
+        healthMarkerDao?.clearAllMarkers()
     }
 
     suspend fun seedInitialDataIfNeeded() {

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -144,7 +145,8 @@ fun OnboardingScreen(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_calyx_icon_1795620494527),
@@ -160,9 +162,12 @@ fun OnboardingScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
-                        letterSpacing = 1.2.sp
+                        letterSpacing = 1.2.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
 
                 if (pagerState.currentPage < 2) {
                     TextButton(
@@ -254,13 +259,15 @@ fun OnboardingScreen(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .weight(1f)
-                            .height(52.dp)
+                            .defaultMinSize(minHeight = 52.dp)
                             .testTag("onboarding_back_button")
                     ) {
                         Text(
                             text = stringResource(R.string.onboarding_back),
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -282,7 +289,7 @@ fun OnboardingScreen(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .weight(if (pagerState.currentPage > 0) 1.5f else 1f)
-                        .height(52.dp)
+                        .defaultMinSize(minHeight = 52.dp)
                         .testTag(
                             if (pagerState.currentPage == 2) "onboarding_start_button"
                             else "onboarding_next_button"
@@ -294,7 +301,9 @@ fun OnboardingScreen(
                             else R.string.onboarding_next
                         ),
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(
@@ -516,7 +525,8 @@ private fun OnboardingSlideSync(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = if (isBaselineApplied) Icons.Default.Check else Icons.Default.Sync,
@@ -529,14 +539,20 @@ private fun OnboardingSlideSync(
                         else stringResource(R.string.onboarding_slide2_sync_btn),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (isBaselineApplied) primaryColor else MaterialTheme.colorScheme.onSurface
+                        color = if (isBaselineApplied) primaryColor else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Text(
                     text = "28d / 5d",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

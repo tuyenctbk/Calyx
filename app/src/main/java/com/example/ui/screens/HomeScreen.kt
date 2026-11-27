@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +54,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,6 +75,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -209,7 +212,7 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
@@ -222,14 +225,15 @@ fun HomeScreen(
                             .border(1.dp, primaryColor.copy(alpha = 0.45f), CircleShape)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.app_name).uppercase(Locale.getDefault()),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             letterSpacing = 1.8.sp,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -244,7 +248,8 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -254,7 +259,7 @@ fun HomeScreen(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     IconButton(
                         onClick = {
@@ -285,65 +290,77 @@ fun HomeScreen(
                             modifier = Modifier.size(20.dp)
                         )
                     }
-
-                    FilledTonalButton(
-                        onClick = {
-                            HapticUtil.performHeartbeat(context)
-                            onOpenPeriodLogger()
-                        },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = CalyxRose.copy(alpha = 0.88f),
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .height(38.dp)
-                            .testTag("open_period_dialog_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.WaterDrop,
-                            contentDescription = stringResource(R.string.period_history),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.period_history),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            HapticUtil.performHeartbeat(context)
-                            onOpenCycleSymptomInput()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .height(38.dp)
-                            .testTag("quick_log_today_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Mood,
-                            contentDescription = stringResource(R.string.log_symptoms),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.log_symptoms),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FilledTonalButton(
+                    onClick = {
+                        HapticUtil.performHeartbeat(context)
+                        onOpenPeriodLogger()
+                    },
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = CalyxRose.copy(alpha = 0.88f),
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("open_period_dialog_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.WaterDrop,
+                        contentDescription = stringResource(R.string.period_history),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.period_history),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        HapticUtil.performHeartbeat(context)
+                        onOpenCycleSymptomInput()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("quick_log_today_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Mood,
+                        contentDescription = stringResource(R.string.log_symptoms),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.log_symptoms),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
 
             // ==========================================
             // RANK 1: Circular Progress Phase Dial & Wave Visualizer
@@ -358,46 +375,71 @@ fun HomeScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = primaryColor,
                     letterSpacing = 1.2.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = if (selectedVisualizationMode == 0) primaryColor.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                         border = if (selectedVisualizationMode == 0) BorderStroke(1.dp, primaryColor) else null,
-                        modifier = Modifier.clickable {
-                            HapticUtil.performHeartbeat(context)
-                            selectedVisualizationMode = 0
-                        }
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable {
+                                HapticUtil.performHeartbeat(context)
+                                selectedVisualizationMode = 0
+                            }
                     ) {
-                        Text(
-                            text = stringResource(R.string.vis_mode_orbit),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            color = if (selectedVisualizationMode == 0) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 36.dp)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.vis_mode_orbit),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 11.sp,
+                                color = if (selectedVisualizationMode == 0) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
 
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = if (selectedVisualizationMode == 1) primaryColor.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
                         border = if (selectedVisualizationMode == 1) BorderStroke(1.dp, primaryColor) else null,
-                        modifier = Modifier.clickable {
-                            HapticUtil.performHeartbeat(context)
-                            selectedVisualizationMode = 1
-                        }
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .clickable {
+                                HapticUtil.performHeartbeat(context)
+                                selectedVisualizationMode = 1
+                            }
                     ) {
-                        Text(
-                            text = stringResource(R.string.vis_mode_wave),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontSize = 10.sp,
-                            color = if (selectedVisualizationMode == 1) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 36.dp)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = stringResource(R.string.vis_mode_wave),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 11.sp,
+                                color = if (selectedVisualizationMode == 1) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -473,13 +515,13 @@ fun HomeScreen(
                         Spacer(modifier = Modifier.height(2.dp))
                         if (cycleSnapshot.hasRecordedPeriods || cyclePrediction.symptomRecordsAnalyzed > 0) {
                             Text(
-                                text = "Next Phase: ${cyclePrediction.nextPhase.displayName} in ${cyclePrediction.daysUntilNextPhase}d (${cyclePrediction.nextPhaseDateFormatted})",
+                                text = "${stringResource(cyclePrediction.nextPhase.nameResId)} • ${cyclePrediction.daysUntilNextPhase}d (${cyclePrediction.nextPhaseDateFormatted})",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Period Est: ${cyclePrediction.predictedNextPeriodDateFormatted} (in ${cyclePrediction.daysUntilNextPeriod}d) • 0 cloud tokens",
+                                text = "${stringResource(R.string.next_period_forecast, cyclePrediction.daysUntilNextPeriod)} (${cyclePrediction.predictedNextPeriodDateFormatted}) • ${stringResource(R.string.fertile_window_range, cycleSnapshot.fertileWindowStartDay, cycleSnapshot.fertileWindowEndDay)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -510,13 +552,15 @@ fun HomeScreen(
                     ) {
                         Text(
                             text = when {
-                                !cycleSnapshot.hasRecordedPeriods && cyclePrediction.symptomRecordsAnalyzed == 0 -> "Set Date"
-                                cycleSnapshot.isInFertileWindow && cycleSnapshot.hasRecordedPeriods -> "Fertile Window"
-                                else -> "Next ${cyclePrediction.daysUntilNextPhase}d"
+                                !cycleSnapshot.hasRecordedPeriods && cyclePrediction.symptomRecordsAnalyzed == 0 -> stringResource(R.string.tap_to_log)
+                                cycleSnapshot.isInFertileWindow && cycleSnapshot.hasRecordedPeriods -> stringResource(R.string.phase_ovulatory)
+                                else -> "+${cyclePrediction.daysUntilNextPhase}d"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (cycleSnapshot.isInFertileWindow && cycleSnapshot.hasRecordedPeriods) PhaseOvulatoryColor else CalyxRose,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -594,8 +638,8 @@ fun HomeScreen(
 
                     Box(
                         modifier = Modifier
-                            .width(42.dp)
-                            .height(54.dp)
+                            .widthIn(min = 46.dp)
+                            .defaultMinSize(minHeight = 56.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(
                                 if (isSelected) phaseColor.copy(alpha = 0.26f)
@@ -609,7 +653,8 @@ fun HomeScreen(
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
                                 selectedDayOfCycle = day
-                            },
+                            }
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -620,6 +665,8 @@ fun HomeScreen(
                                 text = stringResource(R.string.cycle_d_format, day),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
+                                maxLines = 1,
+                                softWrap = false,
                                 color = if (isSelected) phaseColor else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Spacer(modifier = Modifier.height(2.dp))
@@ -633,8 +680,10 @@ fun HomeScreen(
                                 Text(
                                     text = stringResource(R.string.now_label).uppercase(Locale.getDefault()),
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 7.sp,
+                                    fontSize = 8.sp,
                                     fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
                                     color = CalyxSecondary
                                 )
                             }
@@ -857,7 +906,10 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(30.dp)
@@ -873,21 +925,27 @@ fun HomeScreen(
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (latestPeriod != null) stringResource(R.string.last_date_format, latestPeriod.startDate) else stringResource(R.string.track_cycle_interval, avgCycleLen),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = stringResource(R.string.cycle_summary_stats, periods.size, avgCycleLen),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Surface(
                         shape = RoundedCornerShape(8.dp),
@@ -899,6 +957,8 @@ fun HomeScreen(
                             fontSize = 10.sp,
                             color = CalyxRose,
                             fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                         )
                     }
@@ -968,7 +1028,7 @@ fun HomeScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Text(
-                        text = "THE 4 HORMONAL SEASONS",
+                        text = stringResource(R.string.biomarker_guide).uppercase(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = primaryColor,
@@ -977,30 +1037,30 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     PhaseGuideItem(
-                        title = "1. Menstrual Phase (Days 1–$avgPeriodLen)",
-                        subtitle = "Winter Season • Rest & Reset",
-                        desc = "Estrogen & progesterone are at baseline. Prioritize magnesium, warmth, iron-dense foods, and restorative Yin yoga.",
+                        title = "1. ${stringResource(R.string.phase_menstrual)} (1–$avgPeriodLen)",
+                        subtitle = stringResource(R.string.phase_menstrual_desc),
+                        desc = stringResource(R.string.onboarding_slide2_step1_desc),
                         color = PhaseMenstrualColor
                     )
 
                     PhaseGuideItem(
-                        title = "2. Follicular Phase",
-                        subtitle = "Spring Season • Energy & Creation",
-                        desc = "Estrogen rises, increasing neuroplasticity, curiosity, and insulin sensitivity. Optimal for complex problem solving and resistance training.",
+                        title = "2. ${stringResource(R.string.phase_follicular)}",
+                        subtitle = stringResource(R.string.phase_follicular_desc),
+                        desc = stringResource(R.string.seed_cycling_estrogen_support),
                         color = PhaseFollicularColor
                     )
 
                     PhaseGuideItem(
-                        title = "3. Ovulatory Phase",
-                        subtitle = "Summer Season • Peak Charisma & Stamina",
-                        desc = "Estrogen & testosterone peak. Highest verbal fluency, social energy, and recovery capacity.",
+                        title = "3. ${stringResource(R.string.phase_ovulatory)}",
+                        subtitle = stringResource(R.string.phase_ovulatory_desc),
+                        desc = stringResource(R.string.onboarding_slide2_step2_desc),
                         color = PhaseOvulatoryColor
                     )
 
                     PhaseGuideItem(
-                        title = "4. Luteal Phase",
-                        subtitle = "Autumn Season • Focus & Completion",
-                        desc = "Progesterone dominates, raising basal body temperature by ~0.35°C. Support with complex carbs, hydration, and deep sleep hygiene.",
+                        title = "4. ${stringResource(R.string.phase_luteal)}",
+                        subtitle = stringResource(R.string.phase_luteal_desc),
+                        desc = stringResource(R.string.seed_cycling_progesterone_support),
                         color = PhaseLutealColor
                     )
 
@@ -1038,8 +1098,12 @@ private fun BiomarkerMetricCard(
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 10.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
@@ -1054,7 +1118,9 @@ private fun BiomarkerMetricCard(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -1064,7 +1130,9 @@ private fun BiomarkerMetricCard(
                 style = MaterialTheme.typography.labelSmall,
                 fontSize = 10.sp,
                 color = accentColor,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

@@ -51,10 +51,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePeriodEntity
 import com.example.ui.theme.CalyxRose
@@ -65,11 +68,11 @@ import com.example.util.HapticUtil
 import java.util.Locale
 import kotlin.math.roundToInt
 
-enum class SymptomMetricType(val label: String, val unit: String, val maxVal: Float) {
-    ENERGY("Energy", "1–10", 10f),
-    MOOD("Mood", "1–5", 5f),
-    SLEEP_QUALITY("Sleep", "1–5", 5f),
-    PAIN("Pain", "0–10", 10f)
+enum class SymptomMetricType(val label: String, val labelResId: Int, val unit: String, val maxVal: Float) {
+    ENERGY("Energy", R.string.energy_series_label, "1–10", 10f),
+    MOOD("Mood", R.string.mood_series_label, "1–5", 5f),
+    SLEEP_QUALITY("Sleep", R.string.sleep_label, "1–5", 5f),
+    PAIN("Pain", R.string.pain_label, "0–10", 10f)
 }
 
 data class LoggedMetricPoint(
@@ -162,17 +165,21 @@ fun ThreeCycleSymptomChart(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "MULTI-CYCLE SYMPTOM PATTERNS",
+                        text = stringResource(R.string.mood_energy_chart_subtitle).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = primaryColor,
                         letterSpacing = 1.2.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Logged Trend Visualizer",
+                        text = stringResource(R.string.range_3_cycles),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -198,7 +205,9 @@ fun ThreeCycleSymptomChart(
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = lineAccentColor
+                            color = lineAccentColor,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -227,7 +236,7 @@ fun ThreeCycleSymptomChart(
                             HapticUtil.performHeartbeat(context)
                             selectedMetric = metric
                         },
-                        label = { Text(metric.label, fontSize = 11.sp) },
+                        label = { Text(stringResource(metric.labelResId), fontSize = 11.sp, maxLines = 1, softWrap = false) },
                         leadingIcon = {
                             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(14.dp))
                         },
@@ -282,14 +291,14 @@ fun ThreeCycleSymptomChart(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = if (currentSeries.isEmpty()) "No ${selectedMetric.label} Logs Yet" else "1 ${selectedMetric.label} Entry Recorded",
+                            text = stringResource(R.string.mood_energy_no_data_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Log at least 2 days of ${selectedMetric.label.lowercase()} data in your Daily Check-In to plot your authentic cycle curve.",
+                            text = stringResource(R.string.mood_energy_no_data_desc),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -427,12 +436,17 @@ fun ThreeCycleSymptomChart(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         LegendIndicator(label = "Recent Window", color = lineAccentColor)
                         if (previousSeries.size >= 2) {
                             LegendIndicator(label = "Prior Window", color = CalyxSecondary)
                         }
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     val inspected = currentSeries[safeIndex]
                     Surface(
@@ -445,6 +459,8 @@ fun ThreeCycleSymptomChart(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = lineAccentColor,
+                            maxLines = 1,
+                            softWrap = false,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                         )
                     }
@@ -497,7 +513,9 @@ private fun LegendIndicator(label: String, color: Color) {
             text = label,
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

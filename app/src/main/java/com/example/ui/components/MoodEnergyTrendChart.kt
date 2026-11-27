@@ -8,6 +8,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.entities.CycleSymptom
 import com.example.ui.theme.CalyxSecondary
 import com.example.ui.theme.CalyxTertiary
@@ -174,6 +178,7 @@ fun buildThirtyDayMoodEnergySeries(
  * Native Jetpack Compose dual-series trend chart plotting 30-day Mood (1–5) and Energy (1–5)
  * trajectories directly from [CycleSymptom] Room entities with interactive point scrubbing.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MoodEnergyTrendChart(
     cycleSymptoms: List<CycleSymptom>,
@@ -221,17 +226,21 @@ fun MoodEnergyTrendChart(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "30-DAY CYCLE SYMPTOM TRENDS",
+                        text = stringResource(R.string.mood_energy_chart_subtitle).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = primaryColor,
                         letterSpacing = 1.2.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Mood & Energy Rhythm",
+                        text = stringResource(R.string.mood_energy_chart_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -256,10 +265,10 @@ fun MoodEnergyTrendChart(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Dual-Series Filter Chips + Mean KPIs
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 FilterChip(
                     selected = showMoodSeries,
@@ -270,10 +279,17 @@ fun MoodEnergyTrendChart(
                         }
                     },
                     label = {
+                        val moodLabel = stringResource(R.string.mood_series_label)
                         val avgLabel = seriesResult.averageMood?.let {
-                            "Mood • ${String.format(Locale.US, "%.1f", it)}/5"
-                        } ?: "Mood (1–5)"
-                        Text(avgLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            "$moodLabel • ${String.format(Locale.US, "%.1f", it)}/5"
+                        } ?: "$moodLabel (1–5)"
+                        Text(
+                            text = avgLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     },
                     leadingIcon = {
                         Icon(
@@ -306,10 +322,17 @@ fun MoodEnergyTrendChart(
                         }
                     },
                     label = {
+                        val energyLabel = stringResource(R.string.energy_series_label)
                         val avgLabel = seriesResult.averageEnergy?.let {
-                            "Energy • ${String.format(Locale.US, "%.1f", it)}/5"
-                        } ?: "Energy (1–5)"
-                        Text(avgLabel, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            "$energyLabel • ${String.format(Locale.US, "%.1f", it)}/5"
+                        } ?: "$energyLabel (1–5)"
+                        Text(
+                            text = avgLabel,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     },
                     leadingIcon = {
                         Icon(
@@ -368,7 +391,7 @@ fun MoodEnergyTrendChart(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "No CycleSymptom Check-Ins in Past 30 Days",
+                            text = stringResource(R.string.mood_energy_no_data_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -376,7 +399,7 @@ fun MoodEnergyTrendChart(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Record daily mood and energy scores (1–5) to chart your 30-day cycle trajectory.",
+                            text = stringResource(R.string.mood_energy_no_data_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -395,7 +418,7 @@ fun MoodEnergyTrendChart(
                                 ),
                                 modifier = Modifier.testTag("mood_energy_log_today_cta")
                             ) {
-                                Text("Log Today's Check-In", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.mood_energy_log_today_btn), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -611,20 +634,28 @@ fun MoodEnergyTrendChart(
                                 text = "${inspected.shortDateLabel} (${inspected.date})",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    text = "Mood ${inspected.mood}/5",
+                                    text = "${stringResource(R.string.mood_series_label)} ${inspected.mood}/5",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = moodColor
+                                    color = moodColor,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                                 Text(
-                                    text = "Energy ${inspected.energy}/5",
+                                    text = "${stringResource(R.string.energy_series_label)} ${inspected.energy}/5",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = energyColor
+                                    color = energyColor,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }

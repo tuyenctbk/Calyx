@@ -40,10 +40,13 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.entities.CycleLogEntity
 import com.example.ui.theme.CalyxSecondary
 import com.example.ui.theme.PhaseOvulatoryColor
@@ -68,11 +71,11 @@ fun BbtChart(
 
     val badgeText = when {
         snapshot.bbtShiftCelsius != null && snapshot.hasConfirmedBiphasicShift ->
-            String.format(Locale.US, "%+.2f°C Confirmed", snapshot.bbtShiftCelsius)
+            String.format(Locale.US, "%+.2f°C ✓", snapshot.bbtShiftCelsius)
         snapshot.bbtShiftCelsius != null ->
-            String.format(Locale.US, "%+.2f°C Delta", snapshot.bbtShiftCelsius)
-        sortedLogs.isNotEmpty() -> "${sortedLogs.size} BBT Logs"
-        else -> "Awaiting Logs"
+            String.format(Locale.US, "%+.2f°C", snapshot.bbtShiftCelsius)
+        sortedLogs.isNotEmpty() -> "${sortedLogs.size} BBT"
+        else -> stringResource(R.string.tap_to_log)
     }
     val badgeColor = if (snapshot.hasConfirmedBiphasicShift) PhaseOvulatoryColor else CalyxSecondary
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
@@ -95,14 +98,14 @@ fun BbtChart(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "BBT THERMAL SHIFT CURVE",
+                        text = stringResource(R.string.bbt_title).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = primaryColor,
                         letterSpacing = 1.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Biphasic Ovulation Confirmation",
+                        text = stringResource(R.string.bbt_label),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold
@@ -142,7 +145,10 @@ fun BbtChart(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
@@ -153,16 +159,22 @@ fun BbtChart(
                             Text(
                                 text = "${selectedLog.date} (${selectedLog.phase.lowercase().replaceFirstChar { it.uppercase() }})",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         val hrvSuffix = if (selectedLog.hrv > 0) " • HRV ${selectedLog.hrv}ms" else ""
                         Text(
                             text = "${String.format(Locale.US, "%.2f", selectedLog.bbt)}°C$hrvSuffix",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = CalyxSecondary
+                            color = CalyxSecondary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -202,14 +214,14 @@ fun BbtChart(
                         }
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "No Thermal Shift Curve Yet",
+                            text = stringResource(R.string.bbt_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Log morning Basal Body Temperature (BBT) across 2+ days in Full Log to plot your ovulation curve.",
+                            text = stringResource(R.string.calibrate_cycle_desc),
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -332,19 +344,25 @@ fun BbtChart(
                     text = sortedLogs.firstOrNull()?.date ?: "Start",
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 9.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     text = "Coverline 36.5°C",
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 9.sp,
-                    color = PhaseOvulatoryColor
+                    color = PhaseOvulatoryColor,
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     text = sortedLogs.lastOrNull()?.date ?: "Latest",
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 9.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }

@@ -15,6 +15,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,9 +49,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.entities.CyclePhase
 import com.example.ui.theme.PhaseFollicularColor
 import com.example.ui.theme.PhaseLutealColor
@@ -66,6 +71,7 @@ import kotlin.math.sqrt
  * Circular progress visualization mapping a user's personalized menstrual cycle length
  * to proportional hormonal phases with animated orbital selection.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhaseCircularProgressDial(
     currentDayOfCycle: Int,
@@ -140,7 +146,10 @@ fun PhaseCircularProgressDial(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
@@ -156,24 +165,29 @@ fun PhaseCircularProgressDial(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "HORMONAL ORBIT DIAL",
+                            text = stringResource(R.string.vis_mode_dial).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             letterSpacing = 1.2.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${currentPhase.displayName} • $clampedTotal-Day Cycle",
+                            text = "${stringResource(currentPhase.nameResId)} • ${stringResource(R.string.track_cycle_interval, clampedTotal)}",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 if (onInfoClick != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
                     IconButton(
                         onClick = {
                             HapticUtil.performHeartbeat(context)
@@ -189,7 +203,7 @@ fun PhaseCircularProgressDial(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,
-                                contentDescription = "Phase Guide",
+                                contentDescription = stringResource(R.string.biomarker_guide),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -372,7 +386,7 @@ fun PhaseCircularProgressDial(
                         color = activeColor.copy(alpha = 0.16f)
                     ) {
                         Text(
-                            text = currentPhase.name,
+                            text = stringResource(currentPhase.nameResId).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -386,14 +400,15 @@ fun PhaseCircularProgressDial(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Dynamic Phase Legend Bar
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                PhaseLegendItem("Menses", PhaseMenstrualColor, currentPhase == CyclePhase.MENSTRUAL)
-                PhaseLegendItem("Follicular", PhaseFollicularColor, currentPhase == CyclePhase.FOLLICULAR)
-                PhaseLegendItem("Ovulatory", PhaseOvulatoryColor, currentPhase == CyclePhase.OVULATORY)
-                PhaseLegendItem("Luteal", PhaseLutealColor, currentPhase == CyclePhase.LUTEAL)
+                PhaseLegendItem(stringResource(R.string.phase_menstrual), PhaseMenstrualColor, currentPhase == CyclePhase.MENSTRUAL)
+                PhaseLegendItem(stringResource(R.string.phase_follicular), PhaseFollicularColor, currentPhase == CyclePhase.FOLLICULAR)
+                PhaseLegendItem(stringResource(R.string.phase_ovulatory), PhaseOvulatoryColor, currentPhase == CyclePhase.OVULATORY)
+                PhaseLegendItem(stringResource(R.string.phase_luteal), PhaseLutealColor, currentPhase == CyclePhase.LUTEAL)
             }
         }
     }
@@ -421,7 +436,9 @@ private fun PhaseLegendItem(
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
             fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-            color = if (isActive) color else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (isActive) color else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

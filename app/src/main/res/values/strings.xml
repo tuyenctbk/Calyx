@@ -9,27 +9,27 @@
 
     <!-- Cycle Phases -->
     <string name="phase_menstrual">Menstrual Phase</string>
-    <string name="phase_menstrual_desc">Rest &amp; Nurture • Fat-burning metabolic shift</string>
+    <string name="phase_menstrual_desc">Rest &amp; renew • Metabolic recovery</string>
     <string name="phase_follicular">Follicular Phase</string>
-    <string name="phase_follicular_desc">Rise &amp; Bloom • High energy, creativity &amp; stamina</string>
+    <string name="phase_follicular_desc">Rise &amp; bloom • High energy &amp; stamina</string>
     <string name="phase_ovulatory">Ovulatory Peak</string>
-    <string name="phase_ovulatory_desc">Peak Vibe • High verbal fluency &amp; social connection</string>
+    <string name="phase_ovulatory_desc">Peak energy • Focus &amp; social flow</string>
     <string name="phase_luteal">Luteal Phase</string>
-    <string name="phase_luteal_desc">Ground &amp; Focus • Endurance, precision &amp; steady workload</string>
+    <string name="phase_luteal_desc">Ground &amp; focus • Steady endurance</string>
 
     <!-- Home Screen -->
-    <string name="home_header_title">Calyx Circadian Sync</string>
-    <string name="home_header_subtitle">Biological Phase &amp; Hormonal Rhythm</string>
-    <string name="cycle_orbit_timeline">CYCLE ORBIT TIMELINE</string>
-    <string name="jump_to_today">Jump to Today (D%1$d)</string>
-    <string name="day_format">Day %1$d of %2$d</string>
+    <string name="home_header_title">Calyx Cycle Sync</string>
+    <string name="home_header_subtitle">Biological Phase &amp; Rhythm</string>
+    <string name="cycle_orbit_timeline">CYCLE TIMELINE</string>
+    <string name="jump_to_today">Today (D%1$d)</string>
+    <string name="day_format">Day %1$d / %2$d</string>
     <string name="log_symptoms">Log Symptoms</string>
-    <string name="period_history">Period History</string>
-    <string name="lock_haven">Lock Haven</string>
-    <string name="vis_mode_dial">Circular Dial</string>
-    <string name="vis_mode_wave">Wave Canvas</string>
+    <string name="period_history">Period Log</string>
+    <string name="lock_haven">Lock Vault</string>
+    <string name="vis_mode_dial">Orbit Dial</string>
+    <string name="vis_mode_wave">Energy Wave</string>
     <string name="todays_signals">Today\'s Signals</string>
-    <string name="quick_checkin_title">Daily Biomarker Check-In</string>
+    <string name="quick_checkin_title">Daily Check-In</string>
 
     <!-- Flow Intensities -->
     <string name="flow_none">None</string>
@@ -42,103 +42,103 @@
     <string name="flow_label">Flow Intensity</string>
     <string name="energy_label">Energy Level</string>
     <string name="mood_label">Mood</string>
-    <string name="bbt_label">Basal Body Temp (°C)</string>
+    <string name="bbt_label">Basal Temp (°C)</string>
     <string name="hrv_label">HRV (ms)</string>
     <string name="sleep_label">Sleep Hours</string>
     <string name="pain_label">Pain Level</string>
-    <string name="symptoms_label">Symptoms &amp; Sensations</string>
+    <string name="symptoms_label">Symptoms</string>
     <string name="save_checkin">Save Check-In</string>
-    <string name="checkin_saved">Saved successfully</string>
+    <string name="checkin_saved">Saved</string>
 
-    <!-- Insights &amp; Guidance -->
-    <string name="gemini_insights_title">Personalized Hormonal Guidance</string>
-    <string name="gemini_insights_subtitle">Gemini AI Endocrine Advisor</string>
-    <string name="gemini_analyzing">Analyzing your biomarkers...</string>
-    <string name="refresh_guidance">Refresh Guidance</string>
+    <!-- Insights & Guidance -->
+    <string name="gemini_insights_title">Hormonal Guidance</string>
+    <string name="gemini_insights_subtitle">AI Endocrine Advisor</string>
+    <string name="gemini_analyzing">Analyzing biomarkers...</string>
+    <string name="refresh_guidance">Refresh</string>
     <string name="training_title">TRAINING</string>
     <string name="nutrition_title">NUTRITION</string>
     <string name="sleep_title">SLEEP</string>
     <string name="biomarkers_title">BIOMARKER</string>
 
     <!-- Fitness Correlation -->
-    <string name="fitness_title">Athletic Cycle Synchronization</string>
-    <string name="fitness_subtitle">Phase-Based Performance Tuning</string>
-    <string name="metric_cardio">Cardio Strain</string>
-    <string name="metric_strength">Strength &amp; Power</string>
-    <string name="metric_recovery">Recovery &amp; HRV</string>
+    <string name="fitness_title">Cycle Fitness Sync</string>
+    <string name="fitness_subtitle">Phase Performance</string>
+    <string name="metric_cardio">Cardio</string>
+    <string name="metric_strength">Strength</string>
+    <string name="metric_recovery">Recovery</string>
 
     <!-- Detective Screen -->
     <string name="detective_title">Symptom Detective</string>
-    <string name="detective_subtitle">Cross-cycle correlation &amp; trigger analysis</string>
-    <string name="ask_detective_placeholder">Ask about cycle symptoms, mood, sleep...</string>
+    <string name="detective_subtitle">Cross-cycle correlations &amp; triggers</string>
+    <string name="ask_detective_placeholder">Ask about symptoms, mood, sleep...</string>
     <string name="send">Send</string>
-    <string name="bbt_title">Basal Body Temperature Shift</string>
+    <string name="bbt_title">BBT Thermal Shift</string>
 
     <!-- Clinical Report Screen -->
-    <string name="clinical_title">Clinical Cycle Summary</string>
-    <string name="clinical_subtitle">Physician-ready endocrine report</string>
-    <string name="export_pdf">Export PDF Summary</string>
+    <string name="clinical_title">Clinical Summary</string>
+    <string name="clinical_subtitle">Physician-ready cycle report</string>
+    <string name="export_pdf">Export PDF</string>
     <string name="share_report">Share Report</string>
 
     <!-- Haven Security Screen -->
     <string name="haven_title">Haven Security Vault</string>
-    <string name="haven_subtitle">Zero-knowledge local biometric &amp; PIN encryption</string>
+    <string name="haven_subtitle">Local biometric &amp; PIN encryption</string>
     <string name="dark_mode">Botanical Dark Mode</string>
-    <string name="notifications">Daily Hormonal Notifications</string>
+    <string name="notifications">Daily Cycle Reminders</string>
     <string name="decoy_pin_mode">Decoy Weather PIN</string>
-    <string name="recovery_phrase">24-Word Recovery Phrase</string>
+    <string name="recovery_phrase">24-Word Recovery Key</string>
     <string name="erase_data">Erase All Data</string>
     <string name="cloud_backup">Encrypted Cloud Backup</string>
     <string name="cancel">Cancel</string>
     <string name="confirm">Confirm</string>
     <string name="close">Close</string>
-    <string name="view_details">View Details</string>
-    <string name="view_full_report">View Full Report</string>
-    <string name="view_full_transcript">Full Doctor Summary</string>
-    <string name="info_hint">Information</string>
-    <string name="biomarker_guide">Biomarker Insights</string>
+    <string name="view_details">Details</string>
+    <string name="view_full_report">Full Report</string>
+    <string name="view_full_transcript">Doctor Summary</string>
+    <string name="info_hint">Info</string>
+    <string name="biomarker_guide">Biomarker Guide</string>
 
     <!-- Onboarding Flow -->
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start">Get Started</string>
     <string name="onboarding_back">Back</string>
-    <string name="onboarding_slide1_badge">Zero-Knowledge Architecture</string>
+    <string name="onboarding_slide1_badge">Zero-Knowledge Privacy</string>
     <string name="onboarding_slide1_title">Private by Design</string>
-    <string name="onboarding_slide1_desc">Your cycle logs, temperatures, and symptoms stay encrypted strictly on this device. No trackers, no data brokers.</string>
-    <string name="onboarding_slide1_pill1">100% Offline Vault</string>
-    <string name="onboarding_slide1_pill2">Zero Data Selling</string>
+    <string name="onboarding_slide1_desc">Your cycle logs, BBT, and symptoms stay encrypted on your device. No trackers or data brokers.</string>
+    <string name="onboarding_slide1_pill1">Offline Vault</string>
+    <string name="onboarding_slide1_pill2">No Data Brokers</string>
     <string name="onboarding_slide1_pill3">Local Encryption</string>
-    <string name="onboarding_slide2_badge">Initial Calibration</string>
-    <string name="onboarding_slide2_title">Sync Your Health Data</string>
-    <string name="onboarding_slide2_desc">Set your cycle length and log morning basal temperature to calibrate phase predictions.</string>
+    <string name="onboarding_slide2_badge">Quick Calibration</string>
+    <string name="onboarding_slide2_title">Sync Your Cycle</string>
+    <string name="onboarding_slide2_desc">Set your cycle length and log morning BBT to calibrate phase predictions.</string>
     <string name="onboarding_slide2_step1_title">1. Last Period Date</string>
-    <string name="onboarding_slide2_step1_desc">Calibrates your current follicular, ovulatory, or luteal phase.</string>
+    <string name="onboarding_slide2_step1_desc">Calibrates your follicular, ovulatory, or luteal phase.</string>
     <string name="onboarding_slide2_step2_title">2. Morning BBT &amp; HRV</string>
-    <string name="onboarding_slide2_step2_desc">A +0.3°C thermal shift confirms post-ovulatory progesterone rise.</string>
+    <string name="onboarding_slide2_step2_desc">A +0.3°C shift confirms post-ovulatory progesterone rise.</string>
     <string name="onboarding_slide2_step3_title">3. Daily Check-In</string>
-    <string name="onboarding_slide2_step3_desc">Takes 10 seconds to record flow, energy, mood, and sleep.</string>
+    <string name="onboarding_slide2_step3_desc">Log flow, energy, mood, and sleep in 10 seconds.</string>
     <string name="onboarding_slide2_sync_btn">Apply 28-Day Baseline</string>
-    <string name="onboarding_slide2_synced">Baseline Configured</string>
+    <string name="onboarding_slide2_synced">Baseline Ready</string>
     <string name="onboarding_slide3_badge">Haven Protection</string>
-    <string name="onboarding_slide3_title">You Are in Control</string>
-    <string name="onboarding_slide3_desc">Secure your vault with biometric lock, emergency decoy mode, and clinical PDF exports.</string>
-    <string name="onboarding_slide3_pill1">Biometric / PIN Lock</string>
+    <string name="onboarding_slide3_title">Total Control</string>
+    <string name="onboarding_slide3_desc">Protect your vault with biometric lock, decoy weather PIN, and doctor PDF exports.</string>
+    <string name="onboarding_slide3_pill1">Biometric / PIN</string>
     <string name="onboarding_slide3_pill2">Decoy Weather PIN</string>
-    <string name="onboarding_slide3_pill3">Export Physician PDF</string>
-    <string name="onboarding_guide_btn">Replay Onboarding Guide</string>
-    <string name="onboarding_guide_desc">Review privacy model and initial health data sync</string>
+    <string name="onboarding_slide3_pill3">Clinical PDF</string>
+    <string name="onboarding_guide_btn">Replay Guide</string>
+    <string name="onboarding_guide_desc">Review privacy settings &amp; cycle calibration</string>
 
     <!-- Haven Security Extended -->
     <string name="decoy_protocol_title">Decoy Vault Protocol</string>
-    <string name="decoy_protocol_desc">The Dual PIN protocol provides duress protection. Entering your Decoy PIN opens an authentic, innocent Weather forecast dashboard instead of your cycle data, protecting your private reproductive records.</string>
-    <string name="wipe_data_title">Zero-Knowledge Local Wipe</string>
-    <string name="wipe_data_desc">Permanently erase all local health records from this device? This action is irreversible.</string>
+    <string name="decoy_protocol_desc">Entering your Decoy PIN opens a weather forecast dashboard instead of cycle data for duress protection.</string>
+    <string name="wipe_data_title">Local Data Wipe</string>
+    <string name="wipe_data_desc">Permanently erase all local health records from this device? This cannot be undone.</string>
     <string name="wipe_data_confirm">Wipe All Data</string>
     <string name="encrypted_backup_ready_title">Encrypted Backup Ready</string>
-    <string name="encrypted_backup_ready_desc">An anonymous encrypted backup string has been copied to your clipboard.</string>
+    <string name="encrypted_backup_ready_desc">Encrypted backup text copied to your clipboard.</string>
     <string name="done">Done</string>
-    <string name="biometric_auth">Biometric Authentication</string>
+    <string name="biometric_auth">Biometric Unlock</string>
     <string name="autolock_timeout">AUTO-LOCK TIMEOUT</string>
     <string name="primary_pin">Primary PIN</string>
     <string name="decoy_pin">Decoy PIN (Weather)</string>
@@ -147,87 +147,87 @@
     <string name="recovery_vault_title">24-Word Key Vault</string>
     <string name="export_backup">Export Backup</string>
     <string name="sync_cloud_vault">Sync Cloud Vault</string>
-    <string name="advanced_danger_zone">Advanced &amp; Data Wipe</string>
-    <string name="advanced_danger_desc">Instantly purge all local Room database entries from device storage without recovery.</string>
+    <string name="advanced_danger_zone">Danger Zone &amp; Wipe</string>
+    <string name="advanced_danger_desc">Permanently purge all local database records from this device.</string>
     <string name="theme_dark_name">Botanical Dark</string>
     <string name="theme_light_name">Clinical Light</string>
     <string name="theme_dark_desc">Circadian night tones</string>
-    <string name="theme_light_desc">High contrast daylight</string>
+    <string name="theme_light_desc">High-contrast daylight</string>
     <string name="daily_focus_title">Daily Hormonal Focus</string>
-    <string name="daily_focus_desc">Localized biological hints</string>
+    <string name="daily_focus_desc">Daily phase notifications</string>
 
-    <!-- Period &amp; Symptom Dialogs -->
-    <string name="dialog_log_period_title">Log Period Start Date</string>
-    <string name="dialog_bleeding_duration">Bleeding Duration</string>
-    <string name="dialog_expected_cycle">Expected Cycle Length</string>
+    <!-- Period & Symptom Dialogs -->
+    <string name="dialog_log_period_title">Log Period Start</string>
+    <string name="dialog_bleeding_duration">Bleeding Days</string>
+    <string name="dialog_expected_cycle">Cycle Length</string>
     <string name="btn_save">Save</string>
     <string name="btn_back">Back</string>
-    <string name="log_blueprint_title">LOG BLUEPRINT</string>
-    <string name="private_notes_label">Private Zero-Knowledge Notes</string>
-    <string name="private_notes_placeholder">Log subjective feelings, diet, energy shifts...</string>
+    <string name="log_blueprint_title">LOG BIOMARKERS</string>
+    <string name="private_notes_label">Encrypted Notes</string>
+    <string name="private_notes_placeholder">Log mood, diet, energy, or symptoms...</string>
 
     <!-- Clinical Report Extended -->
-    <string name="doctor_paper_mode">Doctor High-Contrast Paper View</string>
-    <string name="doctor_paper_desc">High-legibility medical paper format</string>
+    <string name="doctor_paper_mode">High-Contrast Paper View</string>
+    <string name="doctor_paper_desc">Print-friendly medical sheet</string>
     <string name="copy_text">Copy Text</string>
     <string name="share_text">Share Text</string>
     <string name="open_pdf">Open PDF</string>
-    <string name="clinical_preview">Clinical Summary Preview</string>
-    <string name="pdf_spec_title">PDF Export Specifications</string>
-    <string name="doctor_summary_transcript">DOCTOR SUMMARY TRANSCRIPT</string>
+    <string name="clinical_preview">Clinical Summary</string>
+    <string name="pdf_spec_title">PDF Export Details</string>
+    <string name="doctor_summary_transcript">DOCTOR SUMMARY</string>
     <string name="collapse">Collapse</string>
-    <string name="more_count">+ More (%1$d)</string>
+    <string name="more_count">+%1$d More</string>
 
     <!-- Haven PIN Lock -->
-    <string name="pin_lock_title">HAVEN PROTOCOL LOCK</string>
-    <string name="pin_lock_subtitle">Enter PIN or Decoy PIN to continue</string>
-    <string name="pin_error_incorrect">Incorrect PIN. Please try again.</string>
+    <string name="pin_lock_title">HAVEN VAULT LOCK</string>
+    <string name="pin_lock_subtitle">Enter PIN or Decoy PIN</string>
+    <string name="pin_error_incorrect">Incorrect PIN. Try again.</string>
     <string name="pin_delete">Delete</string>
     <string name="pin_biometric_unlock">Biometric Unlock</string>
 
-    <!-- Splash, Forecast &amp; Sleep Quality -->
-    <string name="splash_tagline">ZERO-KNOWLEDGE HORMONAL BLUEPRINT</string>
-    <string name="local_vault_status">Local Vault • %1$d logs</string>
+    <!-- Splash, Forecast & Sleep Quality -->
+    <string name="splash_tagline">PRIVATE CYCLE &amp; HORMONE SYNC</string>
+    <string name="local_vault_status">Vault • %1$d logs</string>
     <string name="sleep_quality_label">SLEEP QUALITY</string>
-    <string name="open_full_biomarker_log">Full Biomarker Log (BBT, HRV &amp; Notes)</string>
+    <string name="open_full_biomarker_log">Full Log (BBT, HRV &amp; Notes)</string>
     <string name="cycle_forecast_label">CYCLE FORECAST</string>
-    <string name="next_period_forecast">Next Period: %1$s (in %2$d days)</string>
-    <string name="fertile_window_range">Estimated Fertile Window: Days %1$d–%2$d</string>
-    <string name="calibrate_cycle_prompt">Calibrate Your Cycle Forecast</string>
-    <string name="calibrate_cycle_desc">Log your last period start date for personalized predictions.</string>
-    <string name="test_notification">Send Test Hormonal Hint</string>
+    <string name="next_period_forecast">Next Period: %1$s (%2$dd)</string>
+    <string name="fertile_window_range">Fertile Window: Days %1$d–%2$d</string>
+    <string name="calibrate_cycle_prompt">Calibrate Cycle Forecast</string>
+    <string name="calibrate_cycle_desc">Log your last period start date for accurate phase predictions.</string>
+    <string name="test_notification">Test Reminder</string>
 
-    <!-- Calendar, Custom Tags, Privacy &amp; Encrypted Restore -->
+    <!-- Calendar, Custom Tags, Privacy & Encrypted Restore -->
     <string name="calendar_title">Cycle Calendar</string>
-    <string name="calendar_subtitle">Tap any date to inspect or log symptoms</string>
-    <string name="calendar_no_entry_desc">No check-in recorded for this date yet. Tap Log Day to add mood, energy, sleep quality, or notes.</string>
+    <string name="calendar_subtitle">Tap a date to view or log</string>
+    <string name="calendar_no_entry_desc">No entry for this date. Tap Log Day to add mood, energy, or sleep.</string>
     <string name="open_calendar">Calendar</string>
-    <string name="custom_tags_title">PERSONAL TRIGGERS &amp; CUSTOM TAGS</string>
-    <string name="custom_tag_placeholder">Add tag (e.g. Matcha, Travel, Aura)</string>
+    <string name="custom_tags_title">TRIGGERS &amp; TAGS</string>
+    <string name="custom_tag_placeholder">Add tag (e.g. Matcha, Travel)</string>
     <string name="screen_privacy_title">Screen Privacy Shield</string>
-    <string name="screen_privacy_desc">Block screenshots and hide app preview in recents</string>
-    <string name="reminder_schedule_label">DAILY CHECK-IN REMINDER TIME</string>
+    <string name="screen_privacy_desc">Block screenshots and hide app preview</string>
+    <string name="reminder_schedule_label">REMINDER TIME</string>
     <string name="restore_backup">Restore Backup</string>
     <string name="restore_backup_title">Restore Encrypted Vault</string>
-    <string name="restore_backup_desc">Paste your CALYX-VAULT-V2 backup string and enter your 24-word recovery phrase to decrypt and restore your local records.</string>
-    <string name="backup_payload_label">Encrypted Backup Payload</string>
-    <string name="recovery_phrase_input_label">24-Word Recovery Phrase</string>
+    <string name="restore_backup_desc">Paste your backup payload and 24-word recovery key to decrypt and restore records.</string>
+    <string name="backup_payload_label">Encrypted Payload</string>
+    <string name="recovery_phrase_input_label">24-Word Recovery Key</string>
     <string name="decrypt_and_restore">Decrypt &amp; Restore</string>
 
     <!-- Daily Cycle Symptom Input Screen -->
-    <string name="cycle_symptom_screen_title">Daily Cycle Check-In</string>
-    <string name="mood_scale_title">MOOD BALANCE (1–5)</string>
-    <string name="energy_scale_title">ENERGY VITALITY (1–5)</string>
-    <string name="cycle_symptom_notes_placeholder">How does your body feel today? Record sleep, focus, nutrition, or mood shifts...</string>
-    <string name="save_cycle_symptom">Save Daily Check-In</string>
-    <string name="update_cycle_symptom">Update Daily Check-In</string>
+    <string name="cycle_symptom_screen_title">Daily Check-In</string>
+    <string name="mood_scale_title">MOOD (1–5)</string>
+    <string name="energy_scale_title">ENERGY (1–5)</string>
+    <string name="cycle_symptom_notes_placeholder">Record sleep, focus, nutrition, or symptom notes...</string>
+    <string name="save_cycle_symptom">Save Check-In</string>
+    <string name="update_cycle_symptom">Update Check-In</string>
 
     <!-- Phase Insight Component -->
-    <string name="phase_insight_eyebrow">PHASE PLAYBOOK • 0 TOKENS</string>
+    <string name="phase_insight_eyebrow">PHASE PLAYBOOK • LOCAL</string>
     <string name="phase_insight_tab_health">Health</string>
     <string name="phase_insight_tab_fitness">Fitness</string>
     <string name="phase_insight_tab_nutrition">Nutrition</string>
-    <string name="phase_insight_baseline_tip">Log mood &amp; energy to sharpen your phase playbook</string>
+    <string name="phase_insight_baseline_tip">Log mood &amp; energy to personalize phase tips</string>
 
     <!-- Default Custom Tags Array -->
     <string-array name="default_custom_tags">
@@ -238,7 +238,7 @@
         <item>High Stress</item>
     </string-array>
 
-    <!-- Common Actions &amp; Labels -->
+    <!-- Common Actions & Labels -->
     <string name="save">Save</string>
     <string name="edit">Edit</string>
     <string name="back">Back</string>
@@ -247,9 +247,9 @@
     <string name="copied">Copied</string>
     <string name="refresh">Refresh</string>
     <string name="recheck">Recheck</string>
-    <string name="read_full_response">Read full response</string>
+    <string name="read_full_response">Full response</string>
 
-    <!-- Decoy Weather &amp; Stations -->
+    <!-- Decoy Weather & Stations -->
     <string name="decoy_weather_title">AETHER WEATHER</string>
     <string name="decoy_local_conditions">Local Conditions</string>
     <string name="decoy_hourly_forecast">HOURLY FORECAST</string>
@@ -258,7 +258,7 @@
     <string name="decoy_humidity">Humidity</string>
     <string name="station_local">Local Station</string>
     <string name="station_coastal">Coastal Ridge</string>
-    <string name="station_highland">Highland Observatory</string>
+    <string name="station_highland">Highland Peak</string>
     <string name="station_harbor">Harbor Basin</string>
     <string name="station_valley">Valley Reserve</string>
     <string name="weather_clear">Clear</string>
@@ -269,99 +269,99 @@
     <string name="weather_mostly_sunny">Mostly Sunny</string>
     <string name="weather_overcast">Overcast</string>
 
-    <!-- Home &amp; Visualizer -->
-    <string name="biological_visualizer">BIOLOGICAL VISUALIZER</string>
-    <string name="vis_mode_orbit">Orbit Timeline</string>
+    <!-- Home & Visualizer -->
+    <string name="biological_visualizer">CYCLE VISUALIZER</string>
+    <string name="vis_mode_orbit">Timeline</string>
     <string name="cycle_d_format">D%1$d</string>
     <string name="now_label">Now</string>
     <string name="seed_cycling_flax_pumpkin">Flax &amp; Pumpkin Seeds</string>
     <string name="seed_cycling_sesame_sunflower">Sesame &amp; Sunflower Seeds</string>
-    <string name="seed_cycling_estrogen_support">Phytoestrogens &amp; zinc support healthy follicular development.</string>
-    <string name="seed_cycling_progesterone_support">Lignans, selenium &amp; vitamin E aid corpus luteum progesterone.</string>
+    <string name="seed_cycling_estrogen_support">Phytoestrogens &amp; zinc support follicular balance.</string>
+    <string name="seed_cycling_progesterone_support">Lignans, selenium &amp; vitamin E support luteal progesterone.</string>
     <string name="bbt_temp_label">BBT TEMP</string>
     <string name="mean_hrv_label">MEAN HRV</string>
     <string name="sleep_and_quality_label">SLEEP &amp; REST</string>
-    <string name="seed_cycling_label">SEED CYCLING PROTOCOL</string>
+    <string name="seed_cycling_label">SEED CYCLING</string>
     <string name="logged_today">Logged Today</string>
     <string name="tap_to_log">Tap to log</string>
     <string name="last_date_format">Last: %1$s</string>
-    <string name="track_cycle_interval">%1$d-day tracking interval</string>
-    <string name="cycle_summary_stats">%1$d logged cycles • %2$d-day avg</string>
+    <string name="track_cycle_interval">%1$d-day cycle</string>
+    <string name="cycle_summary_stats">%1$d cycles • %2$dd avg</string>
 
     <!-- Detective -->
-    <string name="detective_trigger_correlation">Cross-Cycle Trigger Correlations</string>
-    <string name="detective_correlation_clusters">Detected %1$d recurring biomarker clusters</string>
-    <string name="detective_ask_consultation">Clinical Consultation</string>
+    <string name="detective_trigger_correlation">Trigger Correlations</string>
+    <string name="detective_correlation_clusters">%1$d recurring symptom patterns</string>
+    <string name="detective_ask_consultation">Clinical Q&amp;A</string>
     <string name="detective_you">You</string>
     <string name="detective_assistant">Calyx Detective</string>
-    <string name="detective_read_full_response">Read Full Response</string>
+    <string name="detective_read_full_response">Full Response</string>
     <string name="detective_local_engine_title">Local Cycle Engine</string>
-    <string name="detective_anomaly_insufficient">Insufficient historical cycles logged for variance analysis.</string>
-    <string name="detective_anomaly_normal">Cycles are highly regular within physiological variance.</string>
-    <string name="detective_anomaly_attention">Cycle length variance observed. Discuss with your physician.</string>
-    <string name="detective_full_analysis_title">Full Anomaly &amp; Trend Analysis</string>
-    <string name="detective_full_consultation_title">Full Clinical Consultation</string>
-    <string name="detective_anomaly_dialog_title">Biomarker Correlation Insights</string>
-    <string name="mood_energy_chart_title">30-Day Mood &amp; Energy Trends</string>
-    <string name="mood_energy_chart_subtitle">Room-backed deterministic correlation</string>
-    <string name="mood_energy_no_data_title">No 30-Day Cycle Logs Yet</string>
-    <string name="mood_energy_no_data_desc">Record your daily mood and energy levels to visualize biomarker trends across your cycle.</string>
-    <string name="mood_energy_log_today_btn">Log Daily Biomarkers</string>
-    <string name="mood_series_label">Mood Level</string>
-    <string name="energy_series_label">Energy Level</string>
+    <string name="detective_anomaly_insufficient">Log more cycles for variance analysis.</string>
+    <string name="detective_anomaly_normal">Cycle length is regular within normal variance.</string>
+    <string name="detective_anomaly_attention">Cycle length variance observed. Consult your doctor.</string>
+    <string name="detective_full_analysis_title">Anomaly &amp; Trend Analysis</string>
+    <string name="detective_full_consultation_title">Clinical Consultation</string>
+    <string name="detective_anomaly_dialog_title">Correlation Insights</string>
+    <string name="mood_energy_chart_title">30-Day Mood &amp; Energy</string>
+    <string name="mood_energy_chart_subtitle">Local symptom trend correlation</string>
+    <string name="mood_energy_no_data_title">No 30-Day Logs Yet</string>
+    <string name="mood_energy_no_data_desc">Log daily mood and energy to plot your 30-day cycle curve.</string>
+    <string name="mood_energy_log_today_btn">Log Today</string>
+    <string name="mood_series_label">Mood</string>
+    <string name="energy_series_label">Energy</string>
 
     <!-- Clinical Report -->
-    <string name="clinical_ob_gyn_ready">OB/GYN CLINICAL READY</string>
-    <string name="range_current_cycle">Current Cycle</string>
-    <string name="range_3_cycles">Last 3 Cycles</string>
+    <string name="clinical_ob_gyn_ready">OB/GYN READY</string>
+    <string name="range_current_cycle">This Cycle</string>
+    <string name="range_3_cycles">3 Cycles</string>
     <string name="range_12_months">12 Months</string>
-    <string name="regularity_label">Regularity Index</string>
-    <string name="biphasic_shift_label">Biphasic Shift</string>
-    <string name="pdf_export_desc">Generates a zero-knowledge, encrypted medical PDF summary with basal temperature biphasic curves, symptom trends, and cycle variance for your physician.</string>
-    <string name="medical_grade_a4_export">Medical-Grade A4 Export</string>
-    <string name="share_with_doctor_title">Share Clinical Summary with Doctor</string>
-    <string name="share_with_doctor_subject">Calyx Endocrine &amp; Menstrual Cycle Clinical Report</string>
+    <string name="regularity_label">Regularity</string>
+    <string name="biphasic_shift_label">BBT Shift</string>
+    <string name="pdf_export_desc">Creates an A4 medical PDF summary with BBT curves, symptom trends, and cycle regularity for your doctor.</string>
+    <string name="medical_grade_a4_export">A4 Medical PDF</string>
+    <string name="share_with_doctor_title">Share with Doctor</string>
+    <string name="share_with_doctor_subject">Calyx Clinical Cycle Report</string>
 
-    <!-- Haven &amp; Auth -->
-    <string name="haven_ai_byok_title">Bring Your Own Gemini API Key (BYOK)</string>
-    <string name="haven_byok_active_desc">Custom API key active. Unlimited requests routed directly with your key.</string>
-    <string name="haven_byok_free_desc">Using Calyx Free Tier quota (10 daily requests). Set your own Gemini key for unlimited analysis.</string>
-    <string name="haven_byok_local_desc">Local deterministic insights active. Add a Gemini API key to enable AI endocrine guidance.</string>
-    <string name="haven_byok_input_label">Google AI Studio API Key</string>
+    <!-- Haven & Auth -->
+    <string name="haven_ai_byok_title">Custom Gemini API Key (BYOK)</string>
+    <string name="haven_byok_active_desc">Custom API key active with direct unlimited requests.</string>
+    <string name="haven_byok_free_desc">Using daily free quota. Add your own Gemini key for unlimited checks.</string>
+    <string name="haven_byok_local_desc">Local engine active. Add a Gemini key for cloud AI insights.</string>
+    <string name="haven_byok_input_label">Gemini API Key</string>
     <string name="haven_byok_input_placeholder">AIzaSy...</string>
-    <string name="haven_byok_save_btn">Save &amp; Activate Key</string>
+    <string name="haven_byok_save_btn">Save &amp; Activate</string>
     <string name="haven_byok_remove_btn">Remove Key</string>
-    <string name="haven_byok_saved_msg">BYOK Gemini key securely validated and saved to device keystore</string>
-    <string name="haven_byok_invalid_msg">Invalid API key format. Please enter a valid Gemini key starting with AIzaSy</string>
-    <string name="haven_byok_removed_msg">BYOK key removed. Reverted to standard quota tier.</string>
-    <string name="haven_pin_save_success">PIN configuration saved successfully</string>
+    <string name="haven_byok_saved_msg">API key saved to device keystore</string>
+    <string name="haven_byok_invalid_msg">Enter a valid Gemini key starting with AIzaSy</string>
+    <string name="haven_byok_removed_msg">Custom key removed. Using standard quota.</string>
+    <string name="haven_pin_save_success">PINs saved</string>
     <string name="haven_pin_length_error">PINs must be at least 4 digits</string>
-    <string name="haven_pin_match_error">Primary and Decoy PINs must be different</string>
-    <string name="syncing_msg">Encrypting &amp; syncing to Firebase Vault...</string>
-    <string name="sync_success_msg">Synced %1$d logs securely to Firestore Vault</string>
+    <string name="haven_pin_match_error">Primary and Decoy PINs must differ</string>
+    <string name="syncing_msg">Encrypting &amp; syncing vault...</string>
+    <string name="sync_success_msg">Synced %1$d logs to Cloud Vault</string>
     <string name="google_sign_out">Sign Out</string>
     <string name="google_account_active">Google Account Active</string>
 
     <!-- Fitness Chart -->
-    <string name="fitness_readiness_user_backed">Personalized logs (%1$d/4 phases logged)</string>
-    <string name="fitness_readiness_model">ATHLETIC SYNC MODEL</string>
-    <string name="fitness_phase_vs_athletic">Phase vs. Athletic Readiness</string>
-    <string name="fitness_no_logs_title">No Cycle Fitness Logs Yet</string>
-    <string name="fitness_no_logs_desc">Log your daily energy, HRV, or sleep quality to reveal your athletic cycle synchronization curves.</string>
+    <string name="fitness_readiness_user_backed">Logged (%1$d/4 phases)</string>
+    <string name="fitness_readiness_model">ATHLETIC SYNC</string>
+    <string name="fitness_phase_vs_athletic">Phase vs. Readiness</string>
+    <string name="fitness_no_logs_title">No Fitness Logs Yet</string>
+    <string name="fitness_no_logs_desc">Log daily energy, HRV, or sleep to plot your phase readiness curve.</string>
     <string name="fitness_metric_cardio_label">Cardio</string>
     <string name="fitness_metric_strength_label">Strength</string>
     <string name="fitness_metric_recovery_label">Recovery</string>
-    <string name="fitness_metric_cardio_insight">VO2 max and aerobic capacity typically peak during Follicular and Ovulatory phases.</string>
-    <string name="fitness_metric_strength_insight">Rising pre-ovulatory estrogen supports neuromuscular drive and muscle protein synthesis.</string>
-    <string name="fitness_metric_recovery_insight">Post-ovulatory progesterone elevates core temp and often dips overnight HRV and deep sleep.</string>
+    <string name="fitness_metric_cardio_insight">Aerobic capacity peaks during Follicular and Ovulatory phases.</string>
+    <string name="fitness_metric_strength_insight">Rising estrogen supports neuromuscular drive and strength gains.</string>
+    <string name="fitness_metric_recovery_insight">Luteal progesterone raises core temp and requires extra recovery.</string>
 
-    <!-- Symptoms &amp; Presets -->
+    <!-- Symptoms & Presets -->
     <string name="preset_vitality">Vitality Peak</string>
     <string name="preset_menses">Rest &amp; Restore</string>
-    <string name="lifestyle_protocols_title">LIFESTYLE PROTOCOLS</string>
-    <string name="magnesium_supplement_label">Magnesium Glycinate</string>
+    <string name="lifestyle_protocols_title">LIFESTYLE HABITS</string>
+    <string name="magnesium_supplement_label">Magnesium</string>
     <string name="cervical_fluid_title">CERVICAL FLUID</string>
-    <string name="symptoms_vibe_title">BODY SENSATIONS &amp; VIBE</string>
+    <string name="symptoms_vibe_title">SYMPTOMS &amp; VIBE</string>
 
     <!-- Sleep Quality Strings -->
     <string name="sleep_restless">Restless</string>
@@ -371,5 +371,3 @@
     <string name="sleep_restorative">Restorative</string>
     <string name="sleep_not_logged">Not logged</string>
 </resources>
-
-

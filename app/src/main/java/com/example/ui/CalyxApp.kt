@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -294,7 +295,13 @@ private fun CalyxAuthenticatedContent(
                                             selected = isSelected,
                                             onClick = { viewModel.setTab(tab) },
                                             icon = { Icon(imageVector = icon, contentDescription = stringResource(tab.titleResId)) },
-                                            label = { Text(text = stringResource(tab.titleResId)) },
+                                            label = {
+                                                Text(
+                                                    text = stringResource(tab.titleResId),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            },
                                             colors = NavigationBarItemDefaults.colors(
                                                 selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                                                 selectedTextColor = primaryColor,

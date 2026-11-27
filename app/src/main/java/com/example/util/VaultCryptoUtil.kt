@@ -3,6 +3,8 @@ package com.example.util
 import com.example.data.local.entities.CycleLogEntity
 import com.example.data.local.entities.CyclePeriodEntity
 import com.example.data.local.entities.CycleSymptom
+import com.example.data.local.entities.HealthMarkerCategory
+import com.example.data.local.entities.PersonalizedHealthMarkerEntity
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.nio.charset.StandardCharsets
@@ -19,7 +21,8 @@ data class VaultBackupPayload(
     val logs: List<CycleLogEntity> = emptyList(),
     val periods: List<CyclePeriodEntity> = emptyList(),
     val cycleSymptoms: List<CycleSymptom> = emptyList(),
-    val customTags: List<String> = emptyList()
+    val customTags: List<String> = emptyList(),
+    val personalizedHealthMarkers: List<PersonalizedHealthMarkerEntity> = emptyList()
 )
 
 /**
@@ -205,12 +208,30 @@ object VaultCryptoUtil {
             .filter { it.isNotEmpty() }
             .distinct()
             .take(30)
+        val cleanMarkers = raw.personalizedHealthMarkers.filter { dateRegex.matches(it.recordedDate) }.map { m ->
+            val category = HealthMarkerCategory.entries.firstOrNull { it.name == m.category }
+                ?: HealthMarkerCategory.CUSTOM
+            PersonalizedHealthMarkerEntity.validated(
+                markerKey = m.markerKey,
+                displayName = m.displayName,
+                category = category,
+                numericValue = m.numericValue,
+                unit = m.unit,
+                targetMin = m.targetMin,
+                targetMax = m.targetMax,
+                recordedDate = m.recordedDate,
+                phase = m.phase,
+                notes = m.notes,
+                isBaseline = m.isBaseline
+            )
+        }
 
         return raw.copy(
             logs = cleanLogs,
             periods = cleanPeriods,
             cycleSymptoms = cleanSymptoms,
-            customTags = cleanTags
+            customTags = cleanTags,
+            personalizedHealthMarkers = cleanMarkers
         )
     }
 }

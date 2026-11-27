@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -288,17 +290,21 @@ fun SeedPhraseDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Lock,
-                    contentDescription = "Zero Knowledge Vault",
+                    contentDescription = stringResource(R.string.recovery_phrase),
                     tint = primaryColor,
-                    modifier = Modifier.padding(end = 8.dp)
+                    modifier = Modifier.size(22.dp)
                 )
-                Text(text = "24-Word Recovery Phrase")
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.recovery_phrase),
+                    modifier = Modifier.weight(1f)
+                )
             }
         },
         text = {
             Column {
                 Text(
-                    text = "This 24-word phrase is your private Zero-Knowledge account key. Calyx does not store this on any server. Keep it safe to restore your data.",
+                    text = stringResource(R.string.restore_backup_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -347,21 +353,25 @@ fun SeedPhraseDialog(
                     clipboardManager.setText(AnnotatedString(seedPhrase))
                     copied = true
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = primaryColor)
+                colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentCopy,
-                    contentDescription = "Copy",
-                    modifier = Modifier
-                        .size(18.dp)
-                        .padding(end = 4.dp)
+                    contentDescription = stringResource(R.string.copy),
+                    modifier = Modifier.size(18.dp)
                 )
-                Text(text = if (copied) "Copied!" else "Copy Seed Phrase")
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (copied) stringResource(R.string.copied) else stringResource(R.string.copy),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Close Vault")
+                Text(text = stringResource(R.string.close))
             }
         }
     )

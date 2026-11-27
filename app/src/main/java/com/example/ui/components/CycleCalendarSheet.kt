@@ -7,9 +7,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -49,6 +52,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -71,6 +75,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CycleCalendarSheet(
     logs: List<CycleLogEntity>,
@@ -186,19 +191,25 @@ fun CycleCalendarSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.calendar_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = stringResource(R.string.calendar_subtitle),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             TextButton(
                 onClick = {
@@ -209,7 +220,7 @@ fun CycleCalendarSheet(
                 },
                 modifier = Modifier.testTag("calendar_today_button")
             ) {
-                Text("Today", color = primaryColor, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.now_label), color = primaryColor, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
         }
 
@@ -244,7 +255,11 @@ fun CycleCalendarSheet(
                 text = monthTitle,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
 
             IconButton(
@@ -375,15 +390,15 @@ fun CycleCalendarSheet(
         Spacer(modifier = Modifier.height(10.dp))
 
         // Compact Legend
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            CalendarLegendItem(color = CalyxRose, label = "Period")
-            CalendarLegendItem(color = CalyxRose.copy(alpha = 0.55f), label = "Forecast", outlined = true)
-            CalendarLegendItem(color = PhaseOvulatoryColor, label = "Fertile")
-            CalendarLegendItem(color = CalyxSecondary, label = "Logged")
+            CalendarLegendItem(color = CalyxRose, label = stringResource(R.string.phase_menstrual))
+            CalendarLegendItem(color = CalyxRose.copy(alpha = 0.55f), label = stringResource(R.string.cycle_forecast_label), outlined = true)
+            CalendarLegendItem(color = PhaseOvulatoryColor, label = stringResource(R.string.phase_ovulatory))
+            CalendarLegendItem(color = CalyxSecondary, label = stringResource(R.string.logged_today))
         }
 
         Spacer(modifier = Modifier.height(14.dp))
@@ -400,28 +415,36 @@ fun CycleCalendarSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = selectedDateIso,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        val phaseText = selectedLog?.phase?.let {
-                            runCatching { CyclePhase.valueOf(it).displayName }.getOrNull()
-                        } ?: when {
-                            selectedDateIso in recordedPeriodDates -> "Recorded Menstrual Day"
-                            selectedDateIso in predictedPeriodDates -> "Predicted Period Window"
-                            selectedDateIso in fertileDates -> "Estimated Fertile Window"
-                            else -> "Cycle Day Entry"
+                        val phaseEnum = selectedLog?.phase?.let {
+                            runCatching { CyclePhase.valueOf(it) }.getOrNull()
+                        }
+                        val phaseText = when {
+                            phaseEnum != null -> stringResource(phaseEnum.nameResId)
+                            selectedDateIso in recordedPeriodDates -> stringResource(R.string.phase_menstrual)
+                            selectedDateIso in predictedPeriodDates -> stringResource(R.string.cycle_forecast_label)
+                            selectedDateIso in fertileDates -> stringResource(R.string.phase_ovulatory)
+                            else -> stringResource(R.string.calendar_title)
                         }
                         Text(
                             text = phaseText,
                             style = MaterialTheme.typography.labelSmall,
                             color = primaryColor,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Button(
                         onClick = {
@@ -430,7 +453,9 @@ fun CycleCalendarSheet(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.testTag("calendar_edit_date_button")
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 44.dp)
+                            .testTag("calendar_edit_date_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
@@ -439,8 +464,10 @@ fun CycleCalendarSheet(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (selectedLog != null || selectedSymptom != null) "Edit Log" else "Log Day",
-                            style = MaterialTheme.typography.labelMedium
+                            text = if (selectedLog != null || selectedSymptom != null) stringResource(R.string.edit) else stringResource(R.string.log_symptoms),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -458,9 +485,9 @@ fun CycleCalendarSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        CalendarMetricBadge("Mood", "$moodVal/5", CalyxSecondary, Modifier.weight(1f))
-                        CalendarMetricBadge("Energy", "$energyVal/5", primaryColor, Modifier.weight(1f))
-                        CalendarMetricBadge("Sleep", "$sleepVal/5", CalyxTertiary, Modifier.weight(1f))
+                        CalendarMetricBadge(stringResource(R.string.mood_series_label), "$moodVal/5", CalyxSecondary, Modifier.weight(1f))
+                        CalendarMetricBadge(stringResource(R.string.energy_series_label), "$energyVal/5", primaryColor, Modifier.weight(1f))
+                        CalendarMetricBadge(stringResource(R.string.sleep_label), "$sleepVal/5", CalyxTertiary, Modifier.weight(1f))
                     }
 
                     if (symptomsStr.isNotBlank()) {
@@ -541,7 +568,9 @@ private fun CalendarLegendItem(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             fontSize = 10.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            softWrap = false
         )
     }
 }

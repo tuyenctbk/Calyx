@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,6 +64,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -252,14 +254,15 @@ fun ClinicalReportScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f, fill = false)) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.clinical_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         letterSpacing = 1.5.sp,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = stringResource(R.string.clinical_subtitle),
@@ -288,7 +291,7 @@ fun ClinicalReportScreen(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "OB-GYN Ready",
+                            text = stringResource(R.string.clinical_ob_gyn_ready),
                             style = MaterialTheme.typography.labelSmall,
                             color = primaryColor,
                             maxLines = 1,
@@ -301,12 +304,17 @@ fun ClinicalReportScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Functional Time Range Filter Row
+            val rangeOptions = listOf(
+                "Current Cycle" to stringResource(R.string.range_current_cycle),
+                "Last 3 Cycles" to stringResource(R.string.range_3_cycles),
+                "12-Month Baseline" to stringResource(R.string.range_12_months)
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("Current Cycle", "Last 3 Cycles", "12-Month Baseline").forEach { range ->
-                    val isSelected = selectedRange == range
+                rangeOptions.forEach { (rangeKey, rangeLabel) ->
+                    val isSelected = selectedRange == rangeKey
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (isSelected) primaryColor.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface,
@@ -316,24 +324,29 @@ fun ClinicalReportScreen(
                         ),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 48.dp)
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
-                                selectedRange = range
+                                selectedRange = rangeKey
                                 generatedPdfFile = null
                                 copiedReport = false
                             }
                     ) {
                         Box(
-                            modifier = Modifier.padding(vertical = 9.dp, horizontal = 4.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .padding(vertical = 8.dp, horizontal = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = range,
+                                text = rangeLabel,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                                textAlign = TextAlign.Center,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                                 color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
@@ -355,7 +368,7 @@ fun ClinicalReportScreen(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("REGULARITY", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.regularity_label), style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(regularityValue, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = CalyxSecondary)
                         Text(regularitySub, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = CalyxSecondary)
@@ -369,7 +382,7 @@ fun ClinicalReportScreen(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("BIPHASIC SHIFT", style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.biphasic_shift_label), style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(shiftValue, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = PhaseOvulatoryColor)
                         Text(shiftSub, style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, color = PhaseOvulatoryColor)
@@ -397,7 +410,7 @@ fun ClinicalReportScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PictureAsPdf,
-                                contentDescription = "PDF Export",
+                                contentDescription = stringResource(R.string.export_pdf),
                                 tint = primaryColor,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -411,7 +424,7 @@ fun ClinicalReportScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Includes ${filteredLogs.size} Logs, Sleep Quality & Endocrine Insights",
+                                text = stringResource(R.string.local_vault_status, filteredLogs.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -420,16 +433,19 @@ fun ClinicalReportScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
+                    val activeRangeDisplay = rangeOptions.firstOrNull { it.first == selectedRange }?.second ?: selectedRange
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Medical-Grade A4 Export ($selectedRange)",
+                            text = stringResource(R.string.medical_grade_a4_export, activeRangeDisplay),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
                         IconButton(
                             onClick = {
                                 HapticUtil.performHeartbeat(context)
@@ -471,6 +487,7 @@ fun ClinicalReportScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("export_pdf_button")
                         ) {
                             Icon(imageVector = Icons.Default.Share, contentDescription = "Share PDF", modifier = Modifier.size(16.dp))
@@ -480,7 +497,7 @@ fun ClinicalReportScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
-                                softWrap = false
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -502,6 +519,7 @@ fun ClinicalReportScreen(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("view_pdf_button")
                         ) {
                             Icon(imageVector = Icons.Default.Visibility, contentDescription = "View PDF", modifier = Modifier.size(16.dp))
@@ -511,7 +529,7 @@ fun ClinicalReportScreen(
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
-                                softWrap = false
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -534,7 +552,7 @@ fun ClinicalReportScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(imageVector = Icons.Default.Visibility, contentDescription = "Doctor Mode", tint = primaryColor)
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
@@ -586,6 +604,7 @@ fun ClinicalReportScreen(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("copy_report_button")
                 ) {
                     Icon(
@@ -599,21 +618,23 @@ fun ClinicalReportScreen(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
+                val shareDoctorTitle = stringResource(R.string.share_with_doctor_title)
+                val shareDoctorSubject = stringResource(R.string.share_with_doctor_subject)
                 OutlinedButton(
                     onClick = {
                         HapticUtil.performHeartbeat(context)
                         val sendIntent = Intent().apply {
                             action = Intent.ACTION_SEND
                             putExtra(Intent.EXTRA_TEXT, reportText)
-                            putExtra(Intent.EXTRA_TITLE, "Calyx Clinical Summary")
+                            putExtra(Intent.EXTRA_TITLE, shareDoctorSubject)
                             type = "text/plain"
                         }
                         runCatching {
-                            context.startActivity(Intent.createChooser(sendIntent, "Share Clinical Text with Doctor"))
+                            context.startActivity(Intent.createChooser(sendIntent, shareDoctorTitle))
                         }.onFailure {
                             Toast.makeText(context, "No compatible sharing app found", Toast.LENGTH_SHORT).show()
                         }
@@ -622,6 +643,7 @@ fun ClinicalReportScreen(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("print_report_button")
                 ) {
                     Icon(
@@ -635,7 +657,7 @@ fun ClinicalReportScreen(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        softWrap = false
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -657,18 +679,23 @@ fun ClinicalReportScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Description,
                                 contentDescription = "Document",
-                                tint = if (isDoctorModeWhite) Color(0xFF2B4436) else CalyxSecondary,
-                                modifier = Modifier.padding(end = 8.dp)
+                                tint = if (isDoctorModeWhite) Color(0xFF2B4436) else CalyxSecondary
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.clinical_preview),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = if (isDoctorModeWhite) Color(0xFF1B2B20) else MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -765,7 +792,7 @@ fun ClinicalReportScreen(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Generates a medical-grade A4 PDF document containing your basal body temperature trends, HRV variance, sleep quality scores, symptom & pain history, and personalized endocrine recommendations formatted for your OB-GYN.\n\nAll PDF rendering happens strictly on-device.",
+                    text = stringResource(R.string.pdf_export_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     lineHeight = 20.sp
@@ -798,7 +825,10 @@ fun ClinicalReportScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Icon(imageVector = Icons.Default.Description, contentDescription = null, tint = primaryColor, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -806,7 +836,9 @@ fun ClinicalReportScreen(
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = primaryColor,
-                            letterSpacing = 1.sp
+                            letterSpacing = 1.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     IconButton(

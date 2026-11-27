@@ -6,8 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -42,6 +45,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.remote.AiModelConfig
@@ -56,6 +60,7 @@ import com.example.util.HapticUtil
 /**
  * Stage 1 Proactive Soft-Nudge Banner shown at >= 80% daily free-tier usage.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AiSoftNudgeBanner(
     quota: AiQuotaSnapshot,
@@ -112,41 +117,64 @@ fun AiSoftNudgeBanner(
 
             if (!quota.ecoLiteMode || quota.isQuotaExhausted) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     if (!quota.ecoLiteMode) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = bannerColor.copy(alpha = 0.22f),
-                            modifier = Modifier.clickable {
-                                HapticUtil.performHeartbeat(context)
-                                onEnableEcoLite()
-                            }
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 36.dp)
+                                .clickable {
+                                    HapticUtil.performHeartbeat(context)
+                                    onEnableEcoLite()
+                                }
                         ) {
-                            Text(
-                                text = "Switch to Eco Lite",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = bannerColor,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 36.dp)
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "Switch to Eco Lite",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = bannerColor,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
 
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.clickable {
-                            HapticUtil.performHeartbeat(context)
-                            onOpenRecoverySheet()
-                        }
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 36.dp)
+                            .clickable {
+                                HapticUtil.performHeartbeat(context)
+                                onOpenRecoverySheet()
+                            }
                     ) {
-                        Text(
-                            text = if (!quota.graceClaimedToday) "Claim +3 Grace / BYOK" else "Quota & BYOK Options",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 36.dp)
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = if (!quota.graceClaimedToday) "Claim +3 Grace / BYOK" else "Quota & BYOK Options",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -270,6 +298,7 @@ fun AiQuotaRecoverySheetContent(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("claim_grace_credits_button")
             ) {
                 Icon(Icons.Default.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -280,7 +309,9 @@ fun AiQuotaRecoverySheetContent(
                     } else {
                         "Claim +${AiModelConfig.DAILY_GRACE_CREDITS} Free Grace Credits"
                     },
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -345,7 +376,7 @@ fun AiQuotaRecoverySheetContent(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Tier 3 Local Clinical Engine — Always Free",
                         style = MaterialTheme.typography.labelLarge,
@@ -372,6 +403,7 @@ fun AiQuotaRecoverySheetContent(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("open_byok_settings_button")
             ) {
                 Icon(Icons.Default.Key, contentDescription = null, tint = primaryColor, modifier = Modifier.size(16.dp))
@@ -379,7 +411,9 @@ fun AiQuotaRecoverySheetContent(
                 Text(
                     text = if (quota.hasByokKey) "Manage Your Gemini API Key (BYOK)" else "Use Your Own Free Gemini Key (BYOK)",
                     color = primaryColor,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

@@ -39,7 +39,7 @@ interface CalyxDao {
     fun getAllPeriods(): Flow<List<CyclePeriodEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPeriod(period: CyclePeriodEntity)
+    suspend fun insertPeriod(period: CyclePeriodEntity): Long
 
     @Query("DELETE FROM cycle_periods WHERE id = :id")
     suspend fun deletePeriodById(id: Long)
@@ -49,6 +49,12 @@ interface CalyxDao {
 
     @Query("SELECT * FROM cycle_periods ORDER BY startDate DESC")
     suspend fun getAllPeriodsDirect(): List<CyclePeriodEntity>
+
+    @Query("SELECT * FROM cycle_periods WHERE id = :id LIMIT 1")
+    suspend fun getPeriodById(id: Long): CyclePeriodEntity?
+
+    @Query("SELECT COUNT(*) FROM cycle_periods")
+    fun getPeriodCount(): Flow<Int>
 
     @Query("SELECT * FROM security_settings WHERE id = 1 LIMIT 1")
     fun getSecuritySettings(): Flow<SecurityEntity?>

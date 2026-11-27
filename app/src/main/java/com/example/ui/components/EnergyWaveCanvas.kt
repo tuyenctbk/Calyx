@@ -37,9 +37,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.local.entities.CyclePhase
 import com.example.ui.theme.PhaseFollicularColor
 import com.example.ui.theme.PhaseLutealColor
@@ -231,11 +235,13 @@ fun EnergyWaveCanvas(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "DAY $dayOfCycle OF $totalCycleDays • VITALITY $energyScore%",
+                        text = "${stringResource(R.string.day_format, dayOfCycle, totalCycleDays).uppercase()} • $energyScore%",
                         style = MaterialTheme.typography.labelSmall,
                         color = phaseColor,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.5.sp
+                        letterSpacing = 1.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -243,17 +249,22 @@ fun EnergyWaveCanvas(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = currentPhase.displayName,
+                text = stringResource(currentPhase.nameResId),
                 style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp),
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Light,
-                letterSpacing = (-0.5).sp
+                letterSpacing = (-0.5).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Text(
-                text = currentPhase.description,
+                text = stringResource(currentPhase.descResId),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
             )
 
@@ -264,13 +275,13 @@ fun EnergyWaveCanvas(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Info,
-                        contentDescription = "Phase Guide",
+                        contentDescription = stringResource(R.string.biomarker_guide),
                         tint = phaseColor.copy(alpha = 0.8f),
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Tap to view Phase Blueprint Guide",
+                        text = stringResource(R.string.biomarker_guide),
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 11.sp,
                         color = phaseColor.copy(alpha = 0.85f)

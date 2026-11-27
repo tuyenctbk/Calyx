@@ -13,6 +13,7 @@ import com.example.data.local.entities.CyclePeriodEntity
 import com.example.data.local.entities.CyclePhase
 import com.example.data.local.entities.CycleSymptom
 import com.example.data.local.entities.DailySymptomLogEntity
+import com.example.data.local.entities.PersonalizedHealthMarkerEntity
 import com.example.data.local.entities.SecurityEntity
 import com.example.data.remote.AiQuotaManager
 import com.example.data.remote.AiQuotaSnapshot
@@ -91,6 +92,7 @@ data class CalyxUiState(
     val symptomLogs: List<DailySymptomLogEntity> = emptyList(),
     val cycleSymptoms: List<CycleSymptom> = emptyList(),
     val periods: List<CyclePeriodEntity> = emptyList(),
+    val healthMarkers: List<PersonalizedHealthMarkerEntity> = emptyList(),
     val cycleSnapshot: CycleSnapshot = CycleCalculator.calculateSnapshot(emptyList(), emptyList()),
     val cyclePrediction: CyclePredictionResult = CyclePredictionEngine.predict(emptyList(), emptyList()),
     val securitySettings: SecurityEntity? = null,
@@ -189,13 +191,29 @@ class CalyxViewModel(
         }
 
         val dataFlow = combine(
-            repository.allLogs,
-            repository.allSymptomLogs,
-            repository.allCycleSymptoms,
-            repository.allPeriods,
-            repository.securitySettings
-        ) { logs, symptomLogs, cycleSymptoms, periods, security ->
-            DataBundle(logs, symptomLogs, cycleSymptoms, periods, security)
+            combine(
+                repository.allLogs,
+                repository.allSymptomLogs,
+                repository.allCycleSymptoms
+            ) { logs, symptomLogs, cycleSymptoms ->
+                Triple(logs, symptomLogs, cycleSymptoms)
+            },
+            combine(
+                repository.allPeriods,
+                repository.allHealthMarkers,
+                repository.securitySettings
+            ) { periods, healthMarkers, security ->
+                Triple(periods, healthMarkers, security)
+            }
+        ) { logTriple, metaTriple ->
+            DataBundle(
+                logs = logTriple.first,
+                symptomLogs = logTriple.second,
+                cycleSymptoms = logTriple.third,
+                periods = metaTriple.first,
+                healthMarkers = metaTriple.second,
+                security = metaTriple.third
+            )
         }
 
         val uiControlFlow = combine(
@@ -236,6 +254,7 @@ class CalyxViewModel(
                 symptomLogs = data.symptomLogs,
                 cycleSymptoms = data.cycleSymptoms,
                 periods = data.periods,
+                healthMarkers = data.healthMarkers,
                 cycleSnapshot = snapshot,
                 cyclePrediction = prediction,
                 securitySettings = data.security,
@@ -531,6 +550,18 @@ class CalyxViewModel(
         }
     }
 
+    fun saveHealthMarker(marker: PersonalizedHealthMarkerEntity) {
+        viewModelScope.launch {
+            repository.upsertHealthMarker(marker)
+        }
+    }
+
+    fun deleteHealthMarker(id: Long) {
+        viewModelScope.launch {
+            repository.deleteHealthMarkerById(id)
+        }
+    }
+
     suspend fun exportEncryptedBackup(): Result<String> = withContext(Dispatchers.Default) {
         runCatching {
             val state = uiState.value
@@ -542,7 +573,8 @@ class CalyxViewModel(
                 logs = state.logs,
                 periods = state.periods,
                 cycleSymptoms = state.cycleSymptoms,
-                customTags = state.customTags
+                customTags = state.customTags,
+                personalizedHealthMarkers = state.healthMarkers
             )
             VaultCryptoUtil.encryptBackup(payload, phrase)
         }
@@ -641,7 +673,8 @@ class CalyxViewModel(
             val repository = CalyxRepository(
                 dao = roomDb.calyxDao(),
                 symptomDao = roomDb.dailySymptomDao(),
-                cycleSymptomDao = roomDb.cycleSymptomDao()
+                cycleSymptomDao = roomDb.cycleSymptomDao(),
+                healthMarkerDao = roomDb.personalizedHealthMarkerDao()
             )
             val defaultTags = try {
                 appContext.resources.getStringArray(R.array.default_custom_tags).toList()
@@ -666,6 +699,7 @@ private data class DataBundle(
     val symptomLogs: List<DailySymptomLogEntity>,
     val cycleSymptoms: List<CycleSymptom>,
     val periods: List<CyclePeriodEntity>,
+    val healthMarkers: List<PersonalizedHealthMarkerEntity>,
     val security: SecurityEntity?
 )
 

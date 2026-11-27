@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -191,13 +192,13 @@ fun LogSymptomScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onClose) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Close",
+                            contentDescription = stringResource(R.string.close),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -209,7 +210,8 @@ fun LogSymptomScreen(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             letterSpacing = 1.sp,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = todayStr,
@@ -253,9 +255,9 @@ fun LogSymptomScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = primaryColor),
                     shape = RoundedCornerShape(14.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     modifier = Modifier
-                        .height(42.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("save_log_button")
                 ) {
                     Icon(
@@ -278,7 +280,7 @@ fun LogSymptomScreen(
 
             // Quick Fill Presets
             Text(
-                text = "QUICK PRESETS",
+                text = stringResource(R.string.todays_signals).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = primaryColor,
                 letterSpacing = 1.5.sp,
@@ -315,7 +317,7 @@ fun LogSymptomScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(imageVector = Icons.Default.AutoAwesome, contentDescription = null, tint = CalyxSecondary, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Peak Vitality", style = MaterialTheme.typography.labelSmall, color = CalyxSecondary, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.preset_vitality), style = MaterialTheme.typography.labelSmall, color = CalyxSecondary, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -346,7 +348,7 @@ fun LogSymptomScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(imageVector = Icons.Default.WaterDrop, contentDescription = null, tint = CalyxRose, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Menses Rest", style = MaterialTheme.typography.labelSmall, color = CalyxRose, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.preset_menses), style = MaterialTheme.typography.labelSmall, color = CalyxRose, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -356,7 +358,7 @@ fun LogSymptomScreen(
 
             // Cycle Phase Selector
             Text(
-                text = "CYCLE PHASE",
+                text = stringResource(R.string.home_header_subtitle).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = primaryColor,
                 letterSpacing = 1.5.sp,
@@ -364,43 +366,52 @@ fun LogSymptomScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                CyclePhase.entries.forEach { phase ->
-                    val isSelected = selectedPhase == phase
-                    val phaseColor = when (phase) {
-                        CyclePhase.MENSTRUAL -> PhaseMenstrualColor
-                        CyclePhase.FOLLICULAR -> PhaseFollicularColor
-                        CyclePhase.OVULATORY -> PhaseOvulatoryColor
-                        CyclePhase.LUTEAL -> PhaseLutealColor
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) phaseColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface)
-                            .border(
-                                width = 1.dp,
-                                color = if (isSelected) phaseColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .clickable {
-                                HapticUtil.performHeartbeat(context)
-                                selectedPhase = phase
-                            }
-                            .padding(vertical = 12.dp),
-                        contentAlignment = Alignment.Center
+                CyclePhase.entries.chunked(2).forEach { pair ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = phase.displayName,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (isSelected) phaseColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                            maxLines = 1
-                        )
+                        pair.forEach { phase ->
+                            val isSelected = selectedPhase == phase
+                            val phaseColor = when (phase) {
+                                CyclePhase.MENSTRUAL -> PhaseMenstrualColor
+                                CyclePhase.FOLLICULAR -> PhaseFollicularColor
+                                CyclePhase.OVULATORY -> PhaseOvulatoryColor
+                                CyclePhase.LUTEAL -> PhaseLutealColor
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (isSelected) phaseColor.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surface)
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (isSelected) phaseColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    .clickable {
+                                        HapticUtil.performHeartbeat(context)
+                                        selectedPhase = phase
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(phase.nameResId),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (isSelected) phaseColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -415,7 +426,7 @@ fun LogSymptomScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "MOOD, ENERGY & COMFORT",
+                        text = stringResource(R.string.mood_label).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = CalyxSecondary,
                         letterSpacing = 1.2.sp,
@@ -456,7 +467,7 @@ fun LogSymptomScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Energy Level", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.energy_label), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Text("${energyLevel.roundToInt()} / 10", style = MaterialTheme.typography.titleSmall, color = primaryColor, fontWeight = FontWeight.Bold)
                     }
                     Slider(
@@ -473,7 +484,7 @@ fun LogSymptomScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Pelvic / Physical Pain", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.pain_label), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Text("${painLevel.roundToInt()} / 10", style = MaterialTheme.typography.titleSmall, color = CalyxRose, fontWeight = FontWeight.Bold)
                     }
                     Slider(
@@ -490,7 +501,7 @@ fun LogSymptomScreen(
 
             // Flow Intensity
             Text(
-                text = "FLOW INTENSITY",
+                text = stringResource(R.string.flow_label).uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = primaryColor,
                 letterSpacing = 1.5.sp,
@@ -498,15 +509,16 @@ fun LogSymptomScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FlowIntensity.entries.forEach { flow ->
                     val isSelected = selectedFlow == flow
                     Box(
                         modifier = Modifier
-                            .weight(1f)
+                            .defaultMinSize(minHeight = 44.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isSelected) CalyxRose.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface)
                             .border(
@@ -518,14 +530,16 @@ fun LogSymptomScreen(
                                 HapticUtil.performHeartbeat(context)
                                 selectedFlow = flow
                             }
-                            .padding(vertical = 10.dp),
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = flow.label,
-                            style = MaterialTheme.typography.labelSmall,
+                            text = stringResource(flow.labelResId),
+                            style = MaterialTheme.typography.labelMedium,
                             color = if (isSelected) CalyxRose else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -546,16 +560,28 @@ fun LogSymptomScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Default.Bedtime, contentDescription = null, tint = CalyxTertiary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sleep Quality", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                text = stringResource(R.string.sleep_quality_label),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "${CycleCalculator.sleepQualityLabel(sleepQuality)} ($sleepQuality/5)",
+                            text = "${stringResource(CycleCalculator.sleepQualityLabelResId(sleepQuality))} ($sleepQuality/5)",
                             style = MaterialTheme.typography.labelLarge,
                             color = CalyxTertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
@@ -571,13 +597,14 @@ fun LogSymptomScreen(
                                 border = BorderStroke(1.dp, if (isSelected) CalyxTertiary else Color.Transparent),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
                                     .clickable {
                                         HapticUtil.performHeartbeat(context)
                                         sleepQuality = rating
                                     }
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(vertical = 8.dp),
+                                    modifier = Modifier.padding(vertical = 10.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -599,15 +626,21 @@ fun LogSymptomScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Sleep Duration",
+                            text = stringResource(R.string.sleep_label),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "${String.format(Locale.US, "%.1f", sleepHours)} hours",
+                            text = "${String.format(Locale.US, "%.1f", sleepHours)}h",
                             style = MaterialTheme.typography.titleMedium,
                             color = CalyxTertiary,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Slider(
@@ -626,10 +659,14 @@ fun LogSymptomScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Record BBT Temp",
+                            text = stringResource(R.string.bbt_label),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Switch(checked = logBbt, onCheckedChange = { logBbt = it })
                     }
                     if (logBbt) {
@@ -639,7 +676,7 @@ fun LogSymptomScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Basal Body Temp",
+                                text = stringResource(R.string.bbt_temp_label),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -685,10 +722,14 @@ fun LogSymptomScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Record Morning HRV",
+                            text = stringResource(R.string.hrv_label),
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Switch(checked = logHrv, onCheckedChange = { logHrv = it })
                     }
                     if (logHrv) {
@@ -696,7 +737,7 @@ fun LogSymptomScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Heart Rate Variability", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.mean_hrv_label), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${hrvValue.roundToInt()} ms", style = MaterialTheme.typography.titleMedium, color = primaryColor, fontWeight = FontWeight.Bold)
                         }
                         Slider(
@@ -713,7 +754,7 @@ fun LogSymptomScreen(
 
             // Cervical Fluid Consistency
             Text(
-                text = "CERVICAL FLUID CONSISTENCY",
+                text = stringResource(R.string.cervical_fluid_title),
                 style = MaterialTheme.typography.labelSmall,
                 color = primaryColor,
                 letterSpacing = 1.5.sp,
@@ -739,11 +780,13 @@ fun LogSymptomScreen(
                             }
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = mucus.label,
                                     style = MaterialTheme.typography.labelMedium,
@@ -758,6 +801,7 @@ fun LogSymptomScreen(
                             }
 
                             if (isSelected) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(imageVector = Icons.Default.Check, contentDescription = "Selected", tint = CalyxSecondary, modifier = Modifier.size(18.dp))
                             }
                         }
@@ -769,7 +813,7 @@ fun LogSymptomScreen(
 
             // Symptoms & Vibe Chips
             Text(
-                text = "SYMPTOMS & COGNITIVE VIBE",
+                text = stringResource(R.string.symptoms_vibe_title),
                 style = MaterialTheme.typography.labelSmall,
                 color = primaryColor,
                 letterSpacing = 1.5.sp,
@@ -920,7 +964,7 @@ fun LogSymptomScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "LIFESTYLE & PROTOCOLS",
+                        text = stringResource(R.string.lifestyle_protocols_title),
                         style = MaterialTheme.typography.labelSmall,
                         color = CalyxTertiary,
                         letterSpacing = 1.sp,
@@ -939,15 +983,19 @@ fun LogSymptomScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.Eco, contentDescription = "Seed Cycling", tint = CalyxSecondary)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(imageVector = Icons.Default.Eco, contentDescription = stringResource(R.string.seed_cycling_label), tint = CalyxSecondary)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = if (selectedPhase != CyclePhase.LUTEAL) "Seed Cycling: Flax + Pumpkin" else "Seed Cycling: Sesame + Sunflower",
+                                text = "${stringResource(R.string.seed_cycling_label)}: ${if (selectedPhase != CyclePhase.LUTEAL) stringResource(R.string.seed_cycling_flax_pumpkin) else stringResource(R.string.seed_cycling_sesame_sunflower)}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                        Spacer(modifier = Modifier.width(10.dp))
                         Box(
                             modifier = Modifier
                                 .size(22.dp)
@@ -975,15 +1023,19 @@ fun LogSymptomScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(imageVector = Icons.Default.WaterDrop, contentDescription = "Magnesium", tint = primaryColor)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(imageVector = Icons.Default.WaterDrop, contentDescription = stringResource(R.string.magnesium_supplement_label), tint = primaryColor)
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "Magnesium Glycinate Supplemented",
+                                text = stringResource(R.string.magnesium_supplement_label),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
+                        Spacer(modifier = Modifier.width(10.dp))
                         Box(
                             modifier = Modifier
                                 .size(22.dp)

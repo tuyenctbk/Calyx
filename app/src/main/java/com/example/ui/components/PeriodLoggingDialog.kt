@@ -5,8 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -47,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -59,6 +63,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PeriodLoggingDialog(
     periods: List<CyclePeriodEntity>,
@@ -92,7 +97,10 @@ fun PeriodLoggingDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Box(
                             modifier = Modifier
                                 .size(36.dp)
@@ -108,22 +116,28 @@ fun PeriodLoggingDialog(
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "MENSTRUAL CYCLE LOG",
+                                text = stringResource(R.string.period_history).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CalyxRose,
                                 letterSpacing = 1.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Period & Cycle Intervals",
+                                text = stringResource(R.string.dialog_log_period_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
@@ -142,17 +156,22 @@ fun PeriodLoggingDialog(
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("log_new_period_button")
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(stringResource(R.string.dialog_log_period_title))
+                        Text(
+                            text = stringResource(R.string.dialog_log_period_title),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
-                        text = "Historical Cycle Intervals",
+                        text = stringResource(R.string.period_history),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -174,7 +193,7 @@ fun PeriodLoggingDialog(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "No period history recorded yet. Tap 'Log Period Start Date' above to calibrate your cycle predictions.",
+                                        text = stringResource(R.string.calibrate_cycle_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(14.dp)
@@ -205,14 +224,14 @@ fun PeriodLoggingDialog(
                                                 )
                                                 Spacer(modifier = Modifier.width(6.dp))
                                                 Text(
-                                                    text = "Start: ${period.startDate}",
+                                                    text = period.startDate,
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onSurface
                                                 )
                                             }
                                             Text(
-                                                text = "${period.cycleLengthDays} days cycle • ${period.periodLengthDays} days bleeding",
+                                                text = "${stringResource(R.string.track_cycle_interval, period.cycleLengthDays)} • ${period.periodLengthDays}d",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.padding(top = 2.dp)
@@ -227,7 +246,7 @@ fun PeriodLoggingDialog(
                                         ) {
                                             Icon(
                                                 Icons.Default.DeleteOutline,
-                                                contentDescription = "Delete",
+                                                contentDescription = stringResource(R.string.pin_delete),
                                                 tint = MaterialTheme.colorScheme.error.copy(alpha = 0.8f),
                                                 modifier = Modifier.size(18.dp)
                                             )
@@ -239,7 +258,7 @@ fun PeriodLoggingDialog(
                     }
                 } else {
                     Text(
-                        text = "Period Start Date (YYYY-MM-DD)",
+                        text = "${stringResource(R.string.dialog_log_period_title)} (YYYY-MM-DD)",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -264,11 +283,12 @@ fun PeriodLoggingDialog(
                         }
                     )
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         val cal = Calendar.getInstance()
                         val today = sdf.format(cal.time)
@@ -277,23 +297,34 @@ fun PeriodLoggingDialog(
                         cal.add(Calendar.DAY_OF_YEAR, -1)
                         val twoDaysAgo = sdf.format(cal.time)
 
-                        listOf("Today" to today, "Yesterday" to yesterday, "2 Days Ago" to twoDaysAgo).forEach { (label, date) ->
+                        val todayLabel = stringResource(R.string.now_label)
+                        listOf(todayLabel to today, "-1d" to yesterday, "-2d" to twoDaysAgo).forEach { (label, date) ->
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = if (startDateInput == date) CalyxRose.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier.clickable {
-                                    HapticUtil.performHeartbeat(context)
-                                    startDateInput = date
-                                    dateValidationError = null
-                                }
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 36.dp)
+                                    .clickable {
+                                        HapticUtil.performHeartbeat(context)
+                                        startDateInput = date
+                                        dateValidationError = null
+                                    }
                             ) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 11.sp,
-                                    color = if (startDateInput == date) CalyxRose else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 36.dp)
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 11.sp,
+                                        color = if (startDateInput == date) CalyxRose else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
                             }
                         }
                     }
@@ -302,10 +333,25 @@ fun PeriodLoggingDialog(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.dialog_bleeding_duration), style = MaterialTheme.typography.labelMedium)
-                        Text("$periodDurationDays Days", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = CalyxRose)
+                        Text(
+                            text = stringResource(R.string.dialog_bleeding_duration),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "$periodDurationDays Days",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = CalyxRose,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
 
                     Slider(
@@ -318,10 +364,25 @@ fun PeriodLoggingDialog(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.dialog_expected_cycle), style = MaterialTheme.typography.labelMedium)
-                        Text("$cycleLengthDays Days", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = primaryColor)
+                        Text(
+                            text = stringResource(R.string.dialog_expected_cycle),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "$cycleLengthDays Days",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = primaryColor,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
 
                     Slider(
@@ -342,9 +403,16 @@ fun PeriodLoggingDialog(
                             onClick = { isNewPeriodMode = false },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                         ) {
-                            Text(stringResource(R.string.btn_back), color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                text = stringResource(R.string.btn_back),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         Button(
@@ -380,11 +448,16 @@ fun PeriodLoggingDialog(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
                                 .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("save_period_entry_button")
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.btn_save))
+                            Text(
+                                text = stringResource(R.string.btn_save),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

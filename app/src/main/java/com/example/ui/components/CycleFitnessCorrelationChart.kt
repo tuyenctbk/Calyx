@@ -9,6 +9,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -55,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -95,6 +98,7 @@ enum class FitnessMetric(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CycleFitnessCorrelationChart(
     logs: List<CycleLogEntity> = emptyList(),
@@ -187,7 +191,7 @@ fun CycleFitnessCorrelationChart(
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (userBackedPhases > 0) {
                                 stringResource(R.string.fitness_readiness_user_backed, userBackedPhases)
@@ -198,16 +202,22 @@ fun CycleFitnessCorrelationChart(
                             fontSize = 10.sp,
                             color = selectedMetric.primaryColor,
                             letterSpacing = 1.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = stringResource(R.string.fitness_phase_vs_athletic),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 IconButton(
                     onClick = {
@@ -259,9 +269,10 @@ fun CycleFitnessCorrelationChart(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Metric Switcher Chips
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 FitnessMetric.entries.forEach { metric ->
                     val isSelected = selectedMetric == metric
@@ -271,7 +282,14 @@ fun CycleFitnessCorrelationChart(
                             HapticUtil.performHeartbeat(context)
                             selectedMetric = metric
                         },
-                        label = { Text(stringResource(metric.labelResId), fontSize = 11.sp) },
+                        label = {
+                            Text(
+                                text = stringResource(metric.labelResId),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = metric.primaryColor.copy(alpha = 0.2f),
                             selectedLabelColor = metric.primaryColor,
@@ -284,7 +302,6 @@ fun CycleFitnessCorrelationChart(
                             borderColor = if (isSelected) metric.primaryColor else Color.Transparent
                         ),
                         modifier = Modifier
-                            .weight(1f)
                             .minimumInteractiveComponentSize()
                             .testTag("fitness_metric_${metric.name.lowercase()}")
                     )
@@ -460,7 +477,7 @@ fun CycleFitnessCorrelationChart(
                 // X-Axis Phase Labels Bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceAround
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     phases.forEachIndexed { idx, triple ->
                         val isSelected = idx == hoveredPhaseIndex
@@ -468,6 +485,7 @@ fun CycleFitnessCorrelationChart(
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier
+                                .weight(1f)
                                 .minimumInteractiveComponentSize()
                                 .clickable {
                                     HapticUtil.performHeartbeat(context)
@@ -479,14 +497,18 @@ fun CycleFitnessCorrelationChart(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) triple.third else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) triple.third else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = if (userVal != null) "${userVal.toInt()}%" else "--",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSelected) selectedMetric.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                                color = if (isSelected) selectedMetric.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }

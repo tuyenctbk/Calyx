@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -145,7 +147,10 @@ fun QuickSymptomInputSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(34.dp)
@@ -161,27 +166,33 @@ fun QuickSymptomInputSheet(
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "QUICK BIOMARKER LOG",
+                            text = stringResource(R.string.quick_checkin_title).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = primaryColor,
                             letterSpacing = 1.2.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "1-Tap Symptom, Mood & Sleep",
+                            text = stringResource(R.string.todays_signals),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = stringResource(R.string.close),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -191,7 +202,7 @@ fun QuickSymptomInputSheet(
 
             // 1. Mood Quick Select
             Text(
-                text = "1. TODAY'S MOOD & VIBE",
+                text = "1. ${stringResource(R.string.mood_label).uppercase()}",
                 style = MaterialTheme.typography.labelSmall,
                 color = CalyxSecondary,
                 letterSpacing = 1.sp,
@@ -240,29 +251,38 @@ fun QuickSymptomInputSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(Icons.Default.Bolt, contentDescription = null, tint = primaryColor, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "2. ENERGY LEVEL",
+                        text = "2. ${stringResource(R.string.energy_label).uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = primaryColor,
                         letterSpacing = 1.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "$selectedEnergy / 10",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = primaryColor
+                    color = primaryColor,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 energyPresets.forEach { preset ->
                     val isSelected = selectedEnergy == preset.second
@@ -274,14 +294,16 @@ fun QuickSymptomInputSheet(
                             if (isSelected) primaryColor else Color.Transparent
                         ),
                         modifier = Modifier
-                            .weight(1f)
+                            .defaultMinSize(minHeight = 44.dp)
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
                                 selectedEnergy = preset.second
                             }
                     ) {
                         Box(
-                            modifier = Modifier.padding(vertical = 8.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 44.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -289,7 +311,9 @@ fun QuickSymptomInputSheet(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -304,22 +328,30 @@ fun QuickSymptomInputSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(Icons.Default.Bedtime, contentDescription = null, tint = CalyxTertiary, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "3. SLEEP QUALITY & REST",
+                        text = "3. ${stringResource(R.string.sleep_quality_label).uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = CalyxTertiary,
                         letterSpacing = 1.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "${String.format(Locale.US, "%.1f", sleepHours)}h • ${CycleCalculator.sleepQualityLabel(sleepQuality)}",
+                    text = "${String.format(Locale.US, "%.1f", sleepHours)}h • ${stringResource(CycleCalculator.sleepQualityLabelResId(sleepQuality))}",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
-                    color = CalyxTertiary
+                    color = CalyxTertiary,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -336,20 +368,25 @@ fun QuickSymptomInputSheet(
                         border = BorderStroke(1.dp, if (isSelected) CalyxTertiary else Color.Transparent),
                         modifier = Modifier
                             .weight(1f)
+                            .defaultMinSize(minHeight = 44.dp)
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
                                 sleepQuality = rating
                             }
                     ) {
                         Box(
-                            modifier = Modifier.padding(vertical = 7.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 44.dp)
+                                .padding(vertical = 7.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "$rating/5",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) CalyxTertiary else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) CalyxTertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -371,7 +408,7 @@ fun QuickSymptomInputSheet(
                 Icon(Icons.Default.WaterDrop, contentDescription = null, tint = CalyxRose, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "4. FLOW INTENSITY",
+                    text = "4. ${stringResource(R.string.flow_label).uppercase()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = CalyxRose,
                     letterSpacing = 1.sp,
@@ -380,9 +417,10 @@ fun QuickSymptomInputSheet(
             }
             Spacer(modifier = Modifier.height(6.dp))
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 flowOptions.forEach { flow ->
                     val isSelected = selectedFlow.equals(flow, ignoreCase = true)
@@ -394,14 +432,16 @@ fun QuickSymptomInputSheet(
                             if (isSelected) CalyxRose else Color.Transparent
                         ),
                         modifier = Modifier
-                            .weight(1f)
+                            .defaultMinSize(minHeight = 44.dp)
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
                                 selectedFlow = flow
                             }
                     ) {
                         Box(
-                            modifier = Modifier.padding(vertical = 7.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 44.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -409,7 +449,9 @@ fun QuickSymptomInputSheet(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected) CalyxRose else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) CalyxRose else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -420,7 +462,7 @@ fun QuickSymptomInputSheet(
 
             // 5. Quick Symptoms & Body Sensations
             Text(
-                text = "5. PHYSICAL & COGNITIVE SIGNALS",
+                text = "5. ${stringResource(R.string.symptoms_vibe_title).uppercase()}",
                 style = MaterialTheme.typography.labelSmall,
                 color = CalyxTertiary,
                 letterSpacing = 1.sp,
@@ -485,7 +527,7 @@ fun QuickSymptomInputSheet(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("save_quick_biomarker_button")
             ) {
                 Icon(
@@ -495,9 +537,11 @@ fun QuickSymptomInputSheet(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Save Daily Biomarkers",
+                    text = stringResource(R.string.save_checkin),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -512,7 +556,7 @@ fun QuickSymptomInputSheet(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("open_full_biomarker_log_button")
                 ) {
                     Icon(
@@ -524,7 +568,9 @@ fun QuickSymptomInputSheet(
                     Text(
                         text = stringResource(R.string.open_full_biomarker_log),
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

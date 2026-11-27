@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -128,7 +130,10 @@ fun DailyCheckInWidget(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(30.dp)
@@ -149,9 +154,13 @@ fun DailyCheckInWidget(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        letterSpacing = 1.sp
+                        letterSpacing = 1.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
                     shape = RoundedCornerShape(10.dp),
@@ -169,11 +178,13 @@ fun DailyCheckInWidget(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = if (todayLog != null) "Logged" else "Pending",
+                            text = if (todayLog != null) stringResource(R.string.logged_today) else stringResource(R.string.tap_to_log),
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 11.sp,
                             color = if (todayLog != null) CalyxSecondary else CalyxTertiary,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -182,9 +193,10 @@ fun DailyCheckInWidget(
             Spacer(modifier = Modifier.height(12.dp))
 
             // 1. Mood Selection Chips
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 moodOptions.forEach { (key, label) ->
                     val isSelected = selectedMood.equals(key, ignoreCase = true) || selectedMood.contains(key, ignoreCase = true)
@@ -196,7 +208,8 @@ fun DailyCheckInWidget(
                             if (isSelected) CalyxSecondary else Color.Transparent
                         ),
                         modifier = Modifier
-                            .weight(1f)
+                            .defaultMinSize(minHeight = 40.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .clickable {
                                 HapticUtil.performHeartbeat(context)
                                 selectedMood = key
@@ -204,16 +217,17 @@ fun DailyCheckInWidget(
                             }
                     ) {
                         Box(
-                            modifier = Modifier.padding(vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) CalyxSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                     }
@@ -239,12 +253,31 @@ fun DailyCheckInWidget(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Icon(Icons.Default.Bolt, contentDescription = null, tint = primaryColor, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("ENERGY", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = primaryColor)
+                                Text(
+                                    text = stringResource(R.string.energy_label).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = primaryColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
-                            Text("${energyLevel.roundToInt()}/10", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = primaryColor)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "${energyLevel.roundToInt()}/10",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = primaryColor,
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                         Slider(
                             value = energyLevel,
@@ -255,7 +288,7 @@ fun DailyCheckInWidget(
                             valueRange = 1f..10f,
                             steps = 8,
                             colors = SliderDefaults.colors(thumbColor = primaryColor, activeTrackColor = primaryColor),
-                            modifier = Modifier.height(28.dp)
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -272,11 +305,23 @@ fun DailyCheckInWidget(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Icon(Icons.Default.Healing, contentDescription = null, tint = CalyxRose, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("PAIN", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = CalyxRose)
+                                Text(
+                                    text = stringResource(R.string.pain_label).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CalyxRose,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
+                            Spacer(modifier = Modifier.width(4.dp))
                             val painInt = painLevel.roundToInt()
                             Text(
                                 text = when (painInt) {
@@ -287,7 +332,9 @@ fun DailyCheckInWidget(
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = if (painInt > 3) CalyxRose else primaryColor
+                                color = if (painInt > 3) CalyxRose else primaryColor,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
                         Slider(
@@ -299,7 +346,7 @@ fun DailyCheckInWidget(
                             valueRange = 0f..10f,
                             steps = 9,
                             colors = SliderDefaults.colors(thumbColor = CalyxRose, activeTrackColor = CalyxRose),
-                            modifier = Modifier.height(28.dp)
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
@@ -319,7 +366,10 @@ fun DailyCheckInWidget(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Default.Bedtime, contentDescription = null, tint = CalyxTertiary, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
@@ -327,14 +377,19 @@ fun DailyCheckInWidget(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = CalyxTertiary
+                                color = CalyxTertiary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "${CycleCalculator.sleepQualityLabel(sleepQuality)} ($sleepQuality/5)",
+                            text = "${stringResource(CycleCalculator.sleepQualityLabelResId(sleepQuality))} ($sleepQuality/5)",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = CalyxTertiary
+                            color = CalyxTertiary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -353,6 +408,7 @@ fun DailyCheckInWidget(
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
+                                    .defaultMinSize(minHeight = 44.dp)
                                     .clickable {
                                         HapticUtil.performHeartbeat(context)
                                         sleepQuality = rating
@@ -361,7 +417,7 @@ fun DailyCheckInWidget(
                                     .testTag("sleep_quality_btn_$rating")
                             ) {
                                 Box(
-                                    modifier = Modifier.padding(vertical = 6.dp),
+                                    modifier = Modifier.padding(vertical = 8.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -459,7 +515,7 @@ fun DailyCheckInWidget(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("save_daily_checkin_button")
             ) {
                 Icon(
@@ -471,7 +527,9 @@ fun DailyCheckInWidget(
                 Text(
                     text = if (isSavedRecently) stringResource(R.string.checkin_saved) else stringResource(R.string.save_checkin),
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
