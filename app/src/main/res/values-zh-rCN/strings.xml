@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">零知识安全架构</string>
     <string name="onboarding_slide1_title">隐私优先的设计</string>
     <string name="onboarding_slide1_desc">您的周期记录、基础体温和症状完全加密保留在此设备中。绝无第三方追踪器，绝不出售数据。</string>
-    <string name="onboarding_slide1_pill1">100% 离线隐私保险箱</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% 离线隐私保险箱</string>
     <string name="onboarding_slide1_pill2">零数据交易</string>
     <string name="onboarding_slide1_pill3">设备端强加密</string>
     <string name="onboarding_slide2_badge">初始校准</string>

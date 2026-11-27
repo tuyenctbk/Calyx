@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Architektura Zero-Knowledge</string>
     <string name="onboarding_slide1_title">Prywatność z Założenia</string>
     <string name="onboarding_slide1_desc">Twoje dane cyklu, temperatura i objawy są szyfrowane wyłącznie na tym urządzeniu. Bez trackerów i sprzedaży danych.</string>
-    <string name="onboarding_slide1_pill1">Skarbiec 100% Offline</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Skarbiec 100% Offline</string>
     <string name="onboarding_slide1_pill2">Zero Sprzedaży Danych</string>
     <string name="onboarding_slide1_pill3">Lokalne Szyfrowanie</string>
     <string name="onboarding_slide2_badge">Wstępna Kalibracja</string>

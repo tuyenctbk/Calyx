@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Αρχιτεκτονική μηδενικής γνώσης</string>
     <string name="onboarding_slide1_title">Ιδιωτικότητα εξ αρχής</string>
     <string name="onboarding_slide1_desc">Τα δεδομένα κύκλου, θερμοκρασίας και συμπτωμάτων παραμένουν κρυπτογραφημένα μόνο σε αυτή τη συσκευή. Χωρίς ιχνηλάτες ή μεσίτες δεδομένων.</string>
-    <string name="onboarding_slide1_pill1">100% θησαυροφυλάκιο εκτός σύνδεσης</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% θησαυροφυλάκιο εκτός σύνδεσης</string>
     <string name="onboarding_slide1_pill2">Μηδενική πώληση δεδομένων</string>
     <string name="onboarding_slide1_pill3">Τοπική κρυπτογράφηση</string>
     <string name="onboarding_slide2_badge">Αρχική βαθμονόμηση</string>

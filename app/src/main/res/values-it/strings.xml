@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Architettura Zero-Knowledge</string>
     <string name="onboarding_slide1_title">Privacy per Progettazione</string>
     <string name="onboarding_slide1_desc">I dati del ciclo, le temperature e i sintomi rimangono crittografati rigorosamente su questo dispositivo. Nessun tracker o broker di dati.</string>
-    <string name="onboarding_slide1_pill1">Cassaforte 100% Offline</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Cassaforte 100% Offline</string>
     <string name="onboarding_slide1_pill2">Zero Vendita Dati</string>
     <string name="onboarding_slide1_pill3">Crittografia Locale</string>
     <string name="onboarding_slide2_badge">Calibrazione Iniziale</string>

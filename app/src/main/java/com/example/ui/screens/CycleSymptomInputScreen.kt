@@ -311,7 +311,7 @@ fun CycleSymptomInputScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${currentPhase.displayName} • ${if (existingForDate != null) "Updating Entry" else "New Daily Check-In"}",
+                                text = "${stringResource(currentPhase.nameResId)} • ${if (existingForDate != null) stringResource(R.string.update_cycle_symptom) else stringResource(R.string.cycle_symptom_screen_title)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = primaryColor,
                                 fontWeight = FontWeight.SemiBold,
@@ -573,7 +573,7 @@ fun CycleSymptomInputScreen(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = CycleCalculator.sleepQualityLabel(sleepQualityRating),
+                                            text = stringResource(CycleCalculator.sleepQualityLabelResId(sleepQualityRating)),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,

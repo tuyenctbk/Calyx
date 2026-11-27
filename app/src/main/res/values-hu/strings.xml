@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Zéró ismeretű architektúra</string>
     <string name="onboarding_slide1_title">Beépített adatvédelem</string>
     <string name="onboarding_slide1_desc">Ciklusadatai, testhőmérséklete és tünetei kizárólag ezen az eszközön, titkosítva tárolódnak. Nincsenek nyomkövetők vagy adatkufárok.</string>
-    <string name="onboarding_slide1_pill1">100% offline széf</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% offline széf</string>
     <string name="onboarding_slide1_pill2">Nincs adatértékesítés</string>
     <string name="onboarding_slide1_pill3">Helyi titkosítás</string>
     <string name="onboarding_slide2_badge">Kezdeti kalibráció</string>

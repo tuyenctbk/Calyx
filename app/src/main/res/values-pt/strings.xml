@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Arquitetura de Conhecimento Zero</string>
     <string name="onboarding_slide1_title">Privacidade por Princípio</string>
     <string name="onboarding_slide1_desc">Seus registros de ciclo, temperatura e sintomas permanecem criptografados estritamente neste aparelho. Sem rastreadores ou corretores de dados.</string>
-    <string name="onboarding_slide1_pill1">Cofre 100% Offline</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Cofre 100% Offline</string>
     <string name="onboarding_slide1_pill2">Zero Venda de Dados</string>
     <string name="onboarding_slide1_pill3">Criptografia Local Segura</string>
     <string name="onboarding_slide2_badge">Calibração Inicial</string>

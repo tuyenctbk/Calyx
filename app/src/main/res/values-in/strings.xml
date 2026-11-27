@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Arsitektur Zero-Knowledge</string>
     <string name="onboarding_slide1_title">Privasi Sejak Awal</string>
     <string name="onboarding_slide1_desc">Data siklus, suhu, dan gejala Anda tetap terenkripsi sepenuhnya hanya di perangkat ini. Tanpa pelacak atau perantara data.</string>
-    <string name="onboarding_slide1_pill1">Brankas 100% Offline</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Brankas 100% Offline</string>
     <string name="onboarding_slide1_pill2">Tanpa Penjualan Data</string>
     <string name="onboarding_slide1_pill3">Enkripsi Lokal Aman</string>
     <string name="onboarding_slide2_badge">Kalibrasi Awal</string>

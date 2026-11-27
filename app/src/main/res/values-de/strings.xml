@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Zero-Knowledge-Architektur</string>
     <string name="onboarding_slide1_title">Privatsphäre by Design</string>
     <string name="onboarding_slide1_desc">Deine Zyklusdaten, Temperaturen und Symptome bleiben strikt lokal auf diesem Gerät verschlüsselt. Keine Tracker, keine Werbenetzwerke.</string>
-    <string name="onboarding_slide1_pill1">100% Offline-Tresor</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% Offline-Tresor</string>
     <string name="onboarding_slide1_pill2">Kein Datenverkauf</string>
     <string name="onboarding_slide1_pill3">Lokale Verschlüsselung</string>
     <string name="onboarding_slide2_badge">Initiale Kalibrierung</string>

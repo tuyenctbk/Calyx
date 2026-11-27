@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Seni Bina Sifar-Pengetahuan</string>
     <string name="onboarding_slide1_title">Privasi Sejak Awal</string>
     <string name="onboarding_slide1_desc">Log kitaran, suhu dan gejala anda kekal disulitkan hanya pada peranti ini. Tiada penjejak atau broker data.</string>
-    <string name="onboarding_slide1_pill1">Peti 100% Luar Talian</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Peti 100% Luar Talian</string>
     <string name="onboarding_slide1_pill2">Tiada Jualan Data</string>
     <string name="onboarding_slide1_pill3">Penyulitan Peranti Tempatan</string>
     <string name="onboarding_slide2_badge">Penentukuran Awal</string>

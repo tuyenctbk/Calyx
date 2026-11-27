@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Arhitectură Zero-Knowledge</string>
     <string name="onboarding_slide1_title">Confidențialitate din construcție</string>
     <string name="onboarding_slide1_desc">Jurnalele ciclului, temperaturile și simptomele rămân criptate strict pe acest dispozitiv. Fără trackere sau vânzare de date.</string>
-    <string name="onboarding_slide1_pill1">Seif 100% offline</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Seif 100% offline</string>
     <string name="onboarding_slide1_pill2">Zero vânzare de date</string>
     <string name="onboarding_slide1_pill3">Criptare locală sigură</string>
     <string name="onboarding_slide2_badge">Calibrare inițială</string>

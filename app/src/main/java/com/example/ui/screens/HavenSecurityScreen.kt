@@ -1136,7 +1136,7 @@ fun HavenSecurityScreen(
                                 Text(
                                     text = when {
                                         aiQuota.hasByokKey -> stringResource(R.string.haven_byok_active_desc)
-                                        aiQuota.hasBundledKey -> stringResource(R.string.haven_byok_free_desc, aiQuota.remainingCredits, aiQuota.effectiveDailyLimit)
+                                        aiQuota.hasBundledKey -> "${aiQuota.remainingCredits}/${aiQuota.effectiveDailyLimit} • ${stringResource(R.string.haven_byok_free_desc)}"
                                         else -> stringResource(R.string.haven_byok_local_desc)
                                     },
                                     style = MaterialTheme.typography.labelSmall,

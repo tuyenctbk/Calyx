@@ -440,7 +440,7 @@ fun ClinicalReportScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = stringResource(R.string.medical_grade_a4_export, activeRangeDisplay),
+                            text = "${stringResource(R.string.medical_grade_a4_export)} ($activeRangeDisplay)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)

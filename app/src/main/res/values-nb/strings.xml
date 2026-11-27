@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Nullkunnskapsarkitektur</string>
     <string name="onboarding_slide1_title">Personvern i sentrum</string>
     <string name="onboarding_slide1_desc">Dine sykluslogger, temperaturer og symptomer forblir kryptert kun på denne enheten. Ingen sporere eller datameglere.</string>
-    <string name="onboarding_slide1_pill1">100 % frakoblet hvelv</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100 % frakoblet hvelv</string>
     <string name="onboarding_slide1_pill2">Null datasalg</string>
     <string name="onboarding_slide1_pill3">Lokal kryptering</string>
     <string name="onboarding_slide2_badge">Innledende kalibrering</string>

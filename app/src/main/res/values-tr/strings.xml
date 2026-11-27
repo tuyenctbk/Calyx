@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Sıfır-Bilgi Mimarisi</string>
     <string name="onboarding_slide1_title">Tasarım Gereği Gizlilik</string>
     <string name="onboarding_slide1_desc">Döngü kayıtlarınız, sıcaklık ve belirtileriniz yalnızca bu cihazda şifrelenir. Takipçi veya veri satıcısı yoktur.</string>
-    <string name="onboarding_slide1_pill1">%100 Çevrimdışı Kasa</string>
+    <string name="onboarding_slide1_pill1" formatted="false">%100 Çevrimdışı Kasa</string>
     <string name="onboarding_slide1_pill2">Veri Satışı Yok</string>
     <string name="onboarding_slide1_pill3">Yerel Güçlü Şifreleme</string>
     <string name="onboarding_slide2_badge">İlk Kalibrasyon</string>
@@ -139,7 +139,7 @@
     <string name="log_blueprint_title">BİYOBELİRTEÇ KAYDI</string>
     <string name="private_notes_label">Şifreli Notlar</string>
     <string name="private_notes_placeholder">Ruh hali, beslenme, enerji veya belirtileri yazın...</string>
-    <string name="doctor_paper_mode">Yüksek Kontrastlı Kağıt Görünümü</string>
+    <string name="doctor_paper_mode">Yüksek Kontrastlı Kâğıt Görünümü</string>
     <string name="doctor_paper_desc">Yazdırmaya uygun tıbbi rapor</string>
     <string name="copy_text">Metni Kopyala</string>
     <string name="share_text">Metni Paylaş</string>

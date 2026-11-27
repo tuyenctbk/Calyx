@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">영지식 보안 아키텍처</string>
     <string name="onboarding_slide1_title">철저한 프라이버시 중심 설계</string>
     <string name="onboarding_slide1_desc">생리 주기, 기초체온, 증상 기록은 이 기기 내에서만 암호화 보관됩니다. 트래커나 데이터 판매가 없습니다.</string>
-    <string name="onboarding_slide1_pill1">100% 오프라인 보관함</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% 오프라인 보관함</string>
     <string name="onboarding_slide1_pill2">데이터 판매 절대 없음</string>
     <string name="onboarding_slide1_pill3">기기 로컬 암호화</string>
     <string name="onboarding_slide2_badge">초기 캘리브레이션</string>

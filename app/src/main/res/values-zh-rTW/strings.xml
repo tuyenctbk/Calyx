@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">零知識安全架構</string>
     <string name="onboarding_slide1_title">隱私優先的極致設計</string>
     <string name="onboarding_slide1_desc">您的週期記錄、基礎體溫與生理症狀完全加密保留在此裝置中。絕無追蹤器或數據買賣。</string>
-    <string name="onboarding_slide1_pill1">100% 離線隱私保險箱</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% 離線隱私保險箱</string>
     <string name="onboarding_slide1_pill2">零數據販售</string>
     <string name="onboarding_slide1_pill3">裝置端強大加密</string>
     <string name="onboarding_slide2_badge">初始校準</string>

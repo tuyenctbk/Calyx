@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">بنية أمان منعدمة المعرفة</string>
     <string name="onboarding_slide1_title">الخصوصية في جوهر التصميم</string>
     <string name="onboarding_slide1_desc">تبقى سجلات الدورة ودرجة الحرارة والأعراض مشفرة على هذا الجهاز فقط. بدون متتبعات أو وسطاء بيانات.</string>
-    <string name="onboarding_slide1_pill1">خزينة بلا اتصال 100%</string>
+    <string name="onboarding_slide1_pill1" formatted="false">خزينة بلا اتصال 100%</string>
     <string name="onboarding_slide1_pill2">لا بيع للبيانات نهائياً</string>
     <string name="onboarding_slide1_pill3">تشفير محلي للجهاز</string>
     <string name="onboarding_slide2_badge">المعايرة الأولية</string>

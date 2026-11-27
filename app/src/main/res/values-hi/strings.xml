@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">ज़ीरो-नॉलेज आर्किटेक्चर</string>
     <string name="onboarding_slide1_title">गोपनीयता ही प्राथमिकता</string>
     <string name="onboarding_slide1_desc">आपके मासिक धर्म रिकॉर्ड, तापमान और लक्षण पूरी तरह से इसी डिवाइस पर एन्क्रिप्ट रहते हैं। कोई ट्रैकर या डेटा ब्रोकर नहीं।</string>
-    <string name="onboarding_slide1_pill1">100% ऑफलाइन वॉल्ट</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% ऑफलाइन वॉल्ट</string>
     <string name="onboarding_slide1_pill2">कोई डेटा बिक्री नहीं</string>
     <string name="onboarding_slide1_pill3">डिवाइस स्तर एन्क्रिप्शन</string>
     <string name="onboarding_slide2_badge">प्रारंभिक अंशांकन</string>

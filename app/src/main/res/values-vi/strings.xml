@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Kiến trúc Zero-Knowledge</string>
     <string name="onboarding_slide1_title">Thiết kế vì sự riêng tư</string>
     <string name="onboarding_slide1_desc">Nhật ký chu kỳ, nhiệt độ và triệu chứng của bạn được mã hóa an toàn chỉ trên thiết bị này. Không có bộ theo dõi hay bên môi giới dữ liệu.</string>
-    <string name="onboarding_slide1_pill1">Két an toàn 100% Offline</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Két an toàn 100% Offline</string>
     <string name="onboarding_slide1_pill2">Không bán dữ liệu</string>
     <string name="onboarding_slide1_pill3">Mã hóa cục bộ thiết bị</string>
     <string name="onboarding_slide2_badge">Hiệu chuẩn ban đầu</string>

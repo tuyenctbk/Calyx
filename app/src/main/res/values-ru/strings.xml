@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Архитектура нулевого разглашения</string>
     <string name="onboarding_slide1_title">Приватность по умолчанию</string>
     <string name="onboarding_slide1_desc">Данные цикла, базальная температура и симптомы надежно зашифрованы только на этом устройстве. Без трекеров и продажи данных.</string>
-    <string name="onboarding_slide1_pill1">100% автономный сейф</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% автономный сейф</string>
     <string name="onboarding_slide1_pill2">Никакой продажи данных</string>
     <string name="onboarding_slide1_pill3">Локальное шифрование</string>
     <string name="onboarding_slide2_badge">Начальная калибровка</string>

@@ -106,7 +106,7 @@
     <string name="onboarding_slide1_badge">Zero-Knowledge Privacy</string>
     <string name="onboarding_slide1_title">Private by Design</string>
     <string name="onboarding_slide1_desc">Your cycle logs, BBT, and symptoms stay encrypted on your device. No trackers or data brokers.</string>
-    <string name="onboarding_slide1_pill1">Offline Vault</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Offline Vault</string>
     <string name="onboarding_slide1_pill2">No Data Brokers</string>
     <string name="onboarding_slide1_pill3">Local Encryption</string>
     <string name="onboarding_slide2_badge">Quick Calibration</string>

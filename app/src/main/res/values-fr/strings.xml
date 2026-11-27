@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Architecture Zéro Connaissance</string>
     <string name="onboarding_slide1_title">La Confidentialité d\'Abord</string>
     <string name="onboarding_slide1_desc">Vos cycles, températures et symptômes restent chiffrés strictement sur votre appareil. Aucun pisteur, aucun courtier de données.</string>
-    <string name="onboarding_slide1_pill1">Coffre 100% Hors-Ligne</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Coffre 100% Hors-Ligne</string>
     <string name="onboarding_slide1_pill2">Zéro Vente de Données</string>
     <string name="onboarding_slide1_pill3">Chiffrement Local</string>
     <string name="onboarding_slide2_badge">Calibration Initiale</string>

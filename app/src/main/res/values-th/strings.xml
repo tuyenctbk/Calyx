@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">สถาปัตยกรรม Zero-Knowledge</string>
     <string name="onboarding_slide1_title">ความเป็นส่วนตัวสูงสุด</string>
     <string name="onboarding_slide1_desc">บันทึกรอบเดือน อุณหภูมิ และอาการของคุณจะถูกเข้ารหัสไว้เฉพาะในอุปกรณ์นี้เท่านั้น ไม่มีการติดตามหรือขายข้อมูล</string>
-    <string name="onboarding_slide1_pill1">ตู้นิรภัยออฟไลน์ 100%</string>
+    <string name="onboarding_slide1_pill1" formatted="false">ตู้นิรภัยออฟไลน์ 100%</string>
     <string name="onboarding_slide1_pill2">ไม่ขายข้อมูลเด็ดขาด</string>
     <string name="onboarding_slide1_pill3">เข้ารหัสในตัวเครื่อง</string>
     <string name="onboarding_slide2_badge">การปรับเทียบเบื้องต้น</string>

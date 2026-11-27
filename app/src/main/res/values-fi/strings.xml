@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Nollatietoarkkitehtuuri</string>
     <string name="onboarding_slide1_title">Yksityisyys edellä</string>
     <string name="onboarding_slide1_desc">Kiertotiedot, lämpötilat ja oireet pysyvät salattuina vain tällä laitteella. Ei seurantaa tai tietojen myyntiä.</string>
-    <string name="onboarding_slide1_pill1">100% offline-holvi</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% offline-holvi</string>
     <string name="onboarding_slide1_pill2">Ei tietojen myyntiä</string>
     <string name="onboarding_slide1_pill3">Paikallinen salaus</string>
     <string name="onboarding_slide2_badge">Alustava kalibrointi</string>

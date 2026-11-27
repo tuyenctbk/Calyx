@@ -649,4 +649,61 @@ class CycleCalculatorTest {
         val offline = service.getOfflineInsight(CyclePhase.FOLLICULAR, logs)
         assertTrue(offline.keyBiomarkerAnalysis.contains("4.8/5 (Restorative)"))
     }
+
+    @Test
+    fun `personalized health marker validation is locale safe and sanitizes invalid phase`() {
+        val originalLocale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.forLanguageTag("tr-TR"))
+            val marker = com.example.data.local.entities.PersonalizedHealthMarkerEntity.validated(
+                markerKey = "VITAMIN_D_LEVEL",
+                displayName = "Vitamin D",
+                category = com.example.data.local.entities.HealthMarkerCategory.NUTRIENT,
+                numericValue = 45.2f,
+                unit = "ng/mL",
+                targetMin = 60f,
+                targetMax = 30f,
+                recordedDate = "2026-11-27",
+                phase = "INVALID_PHASE"
+            )
+            assertEquals("vitamin_d_level", marker.markerKey)
+            assertEquals(30f, marker.targetMin ?: 0f, 0.01f)
+            assertEquals(60f, marker.targetMax ?: 0f, 0.01f)
+            assertEquals(CyclePhase.FOLLICULAR.name, marker.phase)
+        } finally {
+            java.util.Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
+    fun `vault backup roundtrips personalized health markers and handles legacy payload without markers field`() {
+        val phrase = SeedPhraseGenerator.generate24Words()
+        val marker = com.example.data.local.entities.PersonalizedHealthMarkerEntity.validated(
+            markerKey = "serum_ferritin",
+            displayName = "Ferritin",
+            category = com.example.data.local.entities.HealthMarkerCategory.NUTRIENT,
+            numericValue = 52.5f,
+            unit = "ng/mL",
+            targetMin = 30f,
+            targetMax = 100f,
+            recordedDate = "2026-11-27",
+            phase = CyclePhase.FOLLICULAR.name,
+            isBaseline = true
+        )
+        val encrypted = VaultCryptoUtil.encryptBackup(
+            VaultBackupPayload(personalizedHealthMarkers = listOf(marker)),
+            phrase
+        )
+        val restored = VaultCryptoUtil.decryptBackup(encrypted, phrase).getOrThrow()
+        assertEquals(1, restored.personalizedHealthMarkers.size)
+        assertEquals("serum_ferritin", restored.personalizedHealthMarkers.first().markerKey)
+        assertEquals(52.5f, restored.personalizedHealthMarkers.first().numericValue, 0.01f)
+
+        // Legacy v2 payload omitting personalizedHealthMarkers must still decrypt cleanly
+        val legacyJson = """{"version":2,"exportedAtMillis":1700000000,"logs":[],"periods":[],"cycleSymptoms":[],"customTags":["Magnesium"]}"""
+        val legacyEncrypted = VaultCryptoUtil.encryptRawJson(legacyJson, phrase)
+        val legacyRestored = VaultCryptoUtil.decryptBackup(legacyEncrypted, phrase).getOrThrow()
+        assertTrue(legacyRestored.personalizedHealthMarkers.isEmpty())
+        assertEquals(listOf("Magnesium"), legacyRestored.customTags)
+    }
 }

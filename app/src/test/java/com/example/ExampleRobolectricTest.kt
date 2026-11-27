@@ -467,6 +467,80 @@ class ExampleRobolectricTest {
     helper.close()
     dbFile.delete()
   }
+
+  @Test
+  fun `verify backup restore does not overwrite unrelated local health markers on foreign id collision`() = kotlinx.coroutines.runBlocking {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = androidx.room.Room.inMemoryDatabaseBuilder(
+        context,
+        com.example.data.local.CalyxDatabase::class.java
+    ).allowMainThreadQueries().build()
+
+    val markerDao = db.personalizedHealthMarkerDao()
+    val repo = com.example.data.repository.CalyxRepository(
+        dao = db.calyxDao(),
+        symptomDao = db.dailySymptomDao(),
+        cycleSymptomDao = db.cycleSymptomDao(),
+        healthMarkerDao = markerDao
+    )
+
+    val existingId = repo.upsertHealthMarker(
+        com.example.data.local.entities.PersonalizedHealthMarkerEntity.validated(
+            markerKey = "lh_surge",
+            displayName = "LH Surge",
+            category = com.example.data.local.entities.HealthMarkerCategory.HORMONAL,
+            numericValue = 38.0f,
+            unit = "mIU/mL",
+            recordedDate = "2026-11-14",
+            phase = com.example.data.local.entities.CyclePhase.OVULATORY.name
+        )
+    )
+
+    // Restore a DIFFERENT marker that happens to carry the exact same foreign auto-increment ID
+    val foreignMarker = com.example.data.local.entities.PersonalizedHealthMarkerEntity.validated(
+        id = existingId,
+        markerKey = "serum_ferritin",
+        displayName = "Ferritin",
+        category = com.example.data.local.entities.HealthMarkerCategory.NUTRIENT,
+        numericValue = 61.0f,
+        unit = "ng/mL",
+        recordedDate = "2026-11-20",
+        phase = com.example.data.local.entities.CyclePhase.LUTEAL.name
+    )
+    repo.restoreBackup(
+        com.example.util.VaultBackupPayload(personalizedHealthMarkers = listOf(foreignMarker))
+    )
+
+    assertEquals(2, markerDao.getMarkerCount().first())
+    assertEquals(38.0f, markerDao.getMarkerForDateDirect("lh_surge", "2026-11-14")?.numericValue ?: 0f, 0.01f)
+    assertEquals(61.0f, markerDao.getMarkerForDateDirect("serum_ferritin", "2026-11-20")?.numericValue ?: 0f, 0.01f)
+
+    db.close()
+  }
+
+  @Test
+  fun `verify formatted forecast and onboarding resources resolve cleanly across locales`() {
+    val baseContext = ApplicationProvider.getApplicationContext<Context>()
+    val testLocales = listOf(
+        java.util.Locale.US,
+        java.util.Locale.FRENCH,
+        java.util.Locale.forLanguageTag("nb"),
+        java.util.Locale.forLanguageTag("he"),
+        java.util.Locale.forLanguageTag("id"),
+        java.util.Locale.forLanguageTag("tr")
+    )
+    testLocales.forEach { locale ->
+      val cfg = android.content.res.Configuration(baseContext.resources.configuration)
+      cfg.setLocale(locale)
+      val localizedCtx = baseContext.createConfigurationContext(cfg)
+      val forecast = localizedCtx.getString(R.string.next_period_forecast, "Dec 12", 14)
+      assertTrue("Forecast empty for $locale", forecast.contains("Dec 12") && forecast.contains("14"))
+      val fertile = localizedCtx.getString(R.string.fertile_window_range, 10, 15)
+      assertTrue("Fertile empty for $locale", fertile.contains("10") && fertile.contains("15"))
+      val pill = localizedCtx.getString(R.string.onboarding_slide1_pill1)
+      assertTrue("Onboarding pill empty for $locale", pill.isNotBlank())
+    }
+  }
 }
 
 

@@ -521,7 +521,7 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "${stringResource(R.string.next_period_forecast, cyclePrediction.daysUntilNextPeriod)} (${cyclePrediction.predictedNextPeriodDateFormatted}) • ${stringResource(R.string.fertile_window_range, cycleSnapshot.fertileWindowStartDay, cycleSnapshot.fertileWindowEndDay)}",
+                                text = "${stringResource(R.string.next_period_forecast, cyclePrediction.predictedNextPeriodDateFormatted, cyclePrediction.daysUntilNextPeriod)} • ${stringResource(R.string.fertile_window_range, cycleSnapshot.fertileWindowStartDay, cycleSnapshot.fertileWindowEndDay)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">জিরো-নলেজ আর্কিটেকচার</string>
     <string name="onboarding_slide1_title">গোপনীয়তাই অগ্রাধিকার</string>
     <string name="onboarding_slide1_desc">আপনার পিরিয়ড লগ, তাপমাত্রা ও লক্ষণ কেবল এই ডিভাইসেই এনক্রিপ্ট করা থাকে। ট্র্যাকার বা ডেটা ব্রোকার মুক্ত।</string>
-    <string name="onboarding_slide1_pill1">১০০% অফলাইন ভল্ট</string>
+    <string name="onboarding_slide1_pill1" formatted="false">১০০% অফলাইন ভল্ট</string>
     <string name="onboarding_slide1_pill2">ডেটা কখনো বিক্রি হয় না</string>
     <string name="onboarding_slide1_pill3">ডিভাইস স্তরের এনক্রিপশন</string>
     <string name="onboarding_slide2_badge">প্রাথমিক সমন্বয়</string>

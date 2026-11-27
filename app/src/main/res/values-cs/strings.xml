@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Architektura s nulovou znalostí</string>
     <string name="onboarding_slide1_title">Soukromí na prvním místě</string>
     <string name="onboarding_slide1_desc">Záznamy cyklu, teploty a příznaky zůstávají šifrovány výhradně v tomto zařízení. Žádné sledování ani prodej dat.</string>
-    <string name="onboarding_slide1_pill1">100% offline trezor</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% offline trezor</string>
     <string name="onboarding_slide1_pill2">Žádný prodej dat</string>
     <string name="onboarding_slide1_pill3">Lokální šifrování</string>
     <string name="onboarding_slide2_badge">Počáteční kalibrace</string>

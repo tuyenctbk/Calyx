@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">ארכיטקטורת אפס-ידע</string>
     <string name="onboarding_slide1_title">פרטיות כדרך חיים</string>
     <string name="onboarding_slide1_desc">נתוני המחזור, הטמפרטורה והתסמינים שלך מוצפנים במכשיר זה בלבד. ללא מעקבים וללא מכירת מידע.</string>
-    <string name="onboarding_slide1_pill1">כספת 100% לא מקוונת</string>
+    <string name="onboarding_slide1_pill1" formatted="false">כספת 100% לא מקוונת</string>
     <string name="onboarding_slide1_pill2">אפס מכירת נתונים</string>
     <string name="onboarding_slide1_pill3">הצפנה מקומית מאובטחת</string>
     <string name="onboarding_slide2_badge">כיול ראשוני</string>

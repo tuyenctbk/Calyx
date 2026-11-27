@@ -239,6 +239,9 @@ class CalyxRepository(
             id = marker.id
         )
         val existing = mDao.getMarkerForDateDirect(sanitized.markerKey, sanitized.recordedDate)
+        if (existing != null && sanitized.id != 0L && existing.id != sanitized.id) {
+            mDao.deleteMarkerById(sanitized.id)
+        }
         return mDao.upsertMarker(sanitized.copy(id = existing?.id ?: sanitized.id))
     }
 
@@ -279,12 +282,12 @@ class CalyxRepository(
                     )
                 }
             } else {
-                upsertCycleSymptom(symptom)
+                upsertCycleSymptom(symptom.copy(id = 0L))
             }
             restoredCount++
         }
         payload.personalizedHealthMarkers.forEach { marker ->
-            upsertHealthMarker(marker)
+            upsertHealthMarker(marker.copy(id = 0L))
             restoredCount++
         }
         return restoredCount

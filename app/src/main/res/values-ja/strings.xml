@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">完全ゼロ知識アーキテクチャ</string>
     <string name="onboarding_slide1_title">プライバシーを最優先に設計</string>
     <string name="onboarding_slide1_desc">生理周期、基礎体温、症状の全記録は端末内でのみ暗号化保存されます。追跡やデータ売買は一切ありません。</string>
-    <string name="onboarding_slide1_pill1">100% オフライン保管庫</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% オフライン保管庫</string>
     <string name="onboarding_slide1_pill2">データ売買ゼロ</string>
     <string name="onboarding_slide1_pill3">デバイス内強固な暗号化</string>
     <string name="onboarding_slide2_badge">初期キャリブレーション</string>

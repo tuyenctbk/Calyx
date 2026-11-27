@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.Locale
 
 enum class HealthMarkerCategory {
     HORMONAL,
@@ -83,7 +84,7 @@ data class PersonalizedHealthMarkerEntity(
             isBaseline: Boolean = false,
             id: Long = 0L
         ): PersonalizedHealthMarkerEntity {
-            val normalizedKey = markerKey.trim().lowercase()
+            val normalizedKey = markerKey.trim().lowercase(Locale.US)
                 .replace(Regex("[^a-z0-9_]+"), "_")
                 .trim('_')
                 .ifEmpty { "custom_marker" }
@@ -92,6 +93,10 @@ data class PersonalizedHealthMarkerEntity(
             val safeMax = targetMax?.takeIf { it.isFinite() }
             val orderedMin = if (safeMin != null && safeMax != null) minOf(safeMin, safeMax) else safeMin
             val orderedMax = if (safeMin != null && safeMax != null) maxOf(safeMin, safeMax) else safeMax
+            val safePhase = CyclePhase.entries
+                .firstOrNull { it.name.equals(phase.trim(), ignoreCase = true) }
+                ?.name
+                ?: CyclePhase.FOLLICULAR.name
             return PersonalizedHealthMarkerEntity(
                 id = id,
                 markerKey = normalizedKey,
@@ -102,7 +107,7 @@ data class PersonalizedHealthMarkerEntity(
                 targetMin = orderedMin,
                 targetMax = orderedMax,
                 recordedDate = recordedDate.trim(),
-                phase = phase.trim().ifEmpty { CyclePhase.FOLLICULAR.name },
+                phase = safePhase,
                 notes = notes.trim().take(500),
                 isBaseline = isBaseline,
                 updatedAt = System.currentTimeMillis()

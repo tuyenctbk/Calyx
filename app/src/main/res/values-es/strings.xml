@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Arquitectura de Conocimiento Cero</string>
     <string name="onboarding_slide1_title">Privacidad por Diseño</string>
     <string name="onboarding_slide1_desc">Tus registros de ciclo, temperatura y síntomas permanecen cifrados estrictamente en este dispositivo. Sin rastreadores ni intermediarios de datos.</string>
-    <string name="onboarding_slide1_pill1">Bóveda 100% Offline</string>
+    <string name="onboarding_slide1_pill1" formatted="false">Bóveda 100% Offline</string>
     <string name="onboarding_slide1_pill2">Cero Venta de Datos</string>
     <string name="onboarding_slide1_pill3">Cifrado Local Seguro</string>
     <string name="onboarding_slide2_badge">Calibración Inicial</string>

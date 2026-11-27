@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Архітектура нульового розголошення</string>
     <string name="onboarding_slide1_title">Приватність за замовчуванням</string>
     <string name="onboarding_slide1_desc">Дані циклу, базальна температура та симптоми залишаються зашифрованими лише на цьому пристрої. Жодних трекерів чи продажу даних.</string>
-    <string name="onboarding_slide1_pill1">100% офлайн-сховище</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% офлайн-сховище</string>
     <string name="onboarding_slide1_pill2">Жодного продажу даних</string>
     <string name="onboarding_slide1_pill3">Локальне шифрування</string>
     <string name="onboarding_slide2_badge">Початкове калібрування</string>

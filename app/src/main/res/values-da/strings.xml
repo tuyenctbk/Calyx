@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Nul-kendskab arkitektur</string>
     <string name="onboarding_slide1_title">Privatliv som standard</string>
     <string name="onboarding_slide1_desc">Dine cyklusdata, temperaturer og symptomer forbliver krypteret udelukkende på denne enhed. Ingen trackere eller datamæglere.</string>
-    <string name="onboarding_slide1_pill1">100% offline boks</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% offline boks</string>
     <string name="onboarding_slide1_pill2">Intet datasalg</string>
     <string name="onboarding_slide1_pill3">Lokal kryptering</string>
     <string name="onboarding_slide2_badge">Indledende kalibrering</string>

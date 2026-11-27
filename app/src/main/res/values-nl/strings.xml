@@ -84,7 +84,7 @@
     <string name="onboarding_slide1_badge">Zero-Knowledge Architectuur</string>
     <string name="onboarding_slide1_title">Privacy voorop</string>
     <string name="onboarding_slide1_desc">Je cyclusgegevens, temperaturen en symptomen blijven uitsluitend op dit apparaat versleuteld. Geen trackers of datamakelaars.</string>
-    <string name="onboarding_slide1_pill1">100% Offline Kluis</string>
+    <string name="onboarding_slide1_pill1" formatted="false">100% Offline Kluis</string>
     <string name="onboarding_slide1_pill2">Geen Gegevensverkoop</string>
     <string name="onboarding_slide1_pill3">Lokale Encryptie</string>
     <string name="onboarding_slide2_badge">Initiële Kalibratie</string>
